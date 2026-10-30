@@ -117,7 +117,7 @@
 #define kvec_bytes_(v, n) kv_checked_mul((n), sizeof((v).items[0]))
 
 /** @brief Aborts instead of returning an undersized allocation size. */
-static inline size_t kv_checked_mul (size_t a, size_t b) {
+static inline __attribute__((always_inline, pure)) size_t kv_checked_mul (size_t a, size_t b) {
   size_t result = 0;
   if (__builtin_mul_overflow(a, b, &result) || b == 0) {
     __builtin_trap();
@@ -126,7 +126,7 @@ static inline size_t kv_checked_mul (size_t a, size_t b) {
 }
 
 /** @brief Aborts on addition overflow. */
-static inline size_t kv_checked_add (size_t a, size_t b) {
+static inline __attribute__((always_inline, pure)) size_t kv_checked_add (size_t a, size_t b) {
   size_t result = 0;
   if (__builtin_add_overflow(a, b, &result)) {
     __builtin_trap();
@@ -160,7 +160,7 @@ static inline void *kv_realloc_safe (void *ptr, const size_t new_sz) {
  * @brief Rounds up to the next power of two, aborting on impossible sizes.
  * This is 64-bit safe and evaluates its argument once.
  */
-static inline size_t kv_roundup_size (size_t n) {
+static inline __attribute__((always_inline, pure)) size_t kv_roundup_size (size_t n) {
   if (n > SIZE_MAX / 2) {
     __builtin_trap();
   }
