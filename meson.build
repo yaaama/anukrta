@@ -1,7 +1,7 @@
 project(
     'anukrta',
     'c',
-    version: '0.1.0',
+    version: '0.0.1',
     default_options: [
         'c_std=gnu23',  # TODO use 'gnu2x' on Meson < 1.3
         'buildtype=debugoptimized',
