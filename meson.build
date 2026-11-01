@@ -8,7 +8,7 @@ project(
         'warning_level=2',  # Warnings also managed below
     ],
     license: 'GPL-3.0-or-later',
-    meson_version: '>=1.3',  # need for c23
+    meson_version: '>=1.5',  # need for c23
 )
 
 cc = meson.get_compiler('c')
