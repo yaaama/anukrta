@@ -184,17 +184,18 @@ if local_ffmpeg != ''
     )
 endif
 
+ffmpeg_min_versions = {
+    'libavutil': '>= 60.8.103',
+    'libavcodec': '>= 62.11.103',
+    'libavformat': '>= 62.3.103',
+    'libavdevice': '>= 62.3.103',
+    'libavfilter': '>= 11.4.103',
+    'libswscale': '>= 9.1.103',
+    'libswresample': '>= 6.1.103',
+}
 ffmpeg_deps = []
-foreach m : [
-    'libavdevice',
-    'libavfilter',
-    'libavformat',
-    'libavcodec',
-    'libswresample',
-    'libswscale',
-    'libavutil',
-]
-    ffmpeg_deps += dependency(m)
+foreach m, ver : ffmpeg_min_versions
+    ffmpeg_deps += dependency(m, version: ver)
 endforeach
 
 thread_dep = dependency('threads')
