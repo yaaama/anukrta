@@ -7,7 +7,7 @@ SHELL := /usr/bin/env bash
 # V=0 (default): silent unless a tool has something to say — compiler
 # warnings/errors still show (they go to stderr); ninja progress doesn't.
 # V=1: full commands via `meson compile -v`.
-V ?= 0
+V ?= 1
 ifeq ($(V),1)
 	Q :=
 	COMPILE = meson compile -v -C
