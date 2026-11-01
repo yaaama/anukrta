@@ -86,7 +86,7 @@ anukrta [OPTIONS...] -- [PATH]...
   - Warning: Do not make this number too high or it will slow operation down significantly.
 - `-t, --threshold=N` : Threshold required to consider files *similar*.
   - Values range from 0 to 64, where 0 is most similar.
-  - Default is 15.
+  - Default is 8.
 - `--skip-duration=N` : Videos shorter than this duration (in seconds) will be skipped.
 
 **Detection**
