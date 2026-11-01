@@ -134,6 +134,9 @@ dev_flags = cc.get_supported_arguments(
 
 add_project_arguments(warning_flags, language: 'c')
 
+# Add GNU SOURCE def
+add_project_arguments('-D_GNU_SOURCE', language: 'c')
+
 # debug / asan / tsan builds
 if buildtype in ['debug', 'debugoptimized']
     add_project_arguments(dev_flags, language: 'c')
