@@ -23,6 +23,17 @@ typedef struct ak_report {
   u64_vec skipped;
 } ak_report;
 
+/**
+ * Print the list of files a real run would process.
+ *
+ * Used by `--dry-run`, where nothing has been hashed yet and the cache has
+ * not been touched.
+ *
+ * @param config
+ * @param files The files found while scanning.
+ */
+void ak_report_print_dry_run(const ak_config *config, const ak_file_v *files);
+
 void ak_report_print(ak_config *config,
                      ak_report *report,
                      ak_file_v *files,

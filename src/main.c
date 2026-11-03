@@ -310,6 +310,13 @@ static int anukrta_driver (ak_config *config, ak_paths *paths, ak_signals_ctx *s
   const usize file_count = kv_size(files);
   log_info("Found `%zu` files", file_count);
 
+  /* Handle dry run:
+   * Report what would be processed. */
+  if (ak_flag_has(config->runtime_flags, AK_RUNTIME_FLAG_DRYRUN)) {
+    ak_report_print_dry_run(config, &files);
+    return 0;
+  }
+
   /* The total number of segments to hash = number of files * number of segments */
   const usize segments_count = (file_count * config->segments);
   log_info("Total segments to process: (%zu * %hhu) = `%zu`", file_count, config->segments, segments_count);

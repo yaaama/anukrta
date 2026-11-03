@@ -197,6 +197,32 @@ static void elect_best_file (u64_vec *group, ak_file_v *files, ak_config *config
   }
 }
 
+/**
+ * Formats a file's size into `buf`.
+ */
+static void format_file_size (const ak_config *config, const ak_file *file, char *buf, usize buf_size) {
+  if (ak_flag_has(config->report_flags, AK_REPORT_FLAG_HUMAN_SIZE)) {
+    bool valid_size = get_human_sizing_iec(file->size, buf, buf_size) != NULL;
+    if (ak_unlikely(!valid_size)) {
+      AK_PANIC("Buffer sizing is too small! Update it to be bigger.");
+    }
+  } else {
+    sprintf(buf, "%" PRIu64, file->size);
+  }
+}
+
+/**
+ * Formats a file's modification time into `buf`.
+ */
+static void format_file_time (const ak_config *config, const ak_file *file, char *buf, usize buf_size) {
+  time_t t = (time_t) file->mtime;
+  if (ak_flag_has(config->report_flags, AK_REPORT_FLAG_HUMAN_TIME)) {
+    get_date_from_epoch(&t, buf, buf_size);
+  } else {
+    sprintf(buf, "%" PRId64, file->mtime);
+  }
+}
+
 static void print_file_item (const ak_config *config,
                              const ak_file_v *files,
                              const AK_STATUS AK_MAYBE_UNUSED result,
@@ -207,23 +233,10 @@ static void print_file_item (const ak_config *config,
   const ak_file *file = &files->items[file_id];
   char sz[64]; /* 64 digits for file size should be enough... */
   char dt[64];
-  time_t t = (time_t) file->mtime;
-
-  if (ak_flag_has(config->report_flags, AK_REPORT_FLAG_HUMAN_SIZE)) {
-    bool valid_size = get_human_sizing_iec(file->size, sz, AK_ARRAY_SIZE(sz)) != NULL;
-    if (ak_unlikely(!valid_size)) {
-      AK_PANIC("Buffer sizing is too small! Update it to be bigger.");
-    }
-  } else {
-    sprintf(sz, "%" PRIu64, file->size);
-  }
+  format_file_size(config, file, sz, AK_ARRAY_SIZE(sz));
 
   /* TODO Also include 'ctime' in report */
-  if (ak_flag_has(config->report_flags, AK_REPORT_FLAG_HUMAN_TIME)) {
-    get_date_from_epoch(&t, dt, AK_ARRAY_SIZE(dt));
-  } else {
-    sprintf(dt, "%" PRId64, file->mtime);
-  }
+  format_file_time(config, file, dt, AK_ARRAY_SIZE(dt));
 
   /* Format: "[TAG] path" or "  path" */
   if (tag) {
@@ -448,6 +461,74 @@ static void report_text (ak_config *config,
     i32 status = results[file_id];
     print_file_item(config, files, status, NULL, file_id, "  ");
     printf("        -> Reason: %s\n", get_skip_reason_string(status));
+  }
+}
+
+/**
+ * Prints the dry-run listing in text format.
+ *
+ * The files have not been hashed at this point, so no duration is available;
+ * only the metadata gathered while scanning is shown.
+ */
+static void report_dry_run_text (const ak_config *config, const ak_file_v *files) {
+  const usize file_count = kv_size(*files);
+
+  printf("\n===== Dry Run: =====\n");
+  printf("%zu file(s).\n\n", file_count);
+
+  for (usize i = 0; i < file_count; i++) {
+    const ak_file *file = &files->items[i];
+    char sz[64];
+    char dt[64];
+
+    format_file_size(config, file, sz, AK_ARRAY_SIZE(sz));
+    format_file_time(config, file, dt, AK_ARRAY_SIZE(dt));
+
+    printf("  %s\n", file->path);
+    printf("%20s | %-15s\n", sz, dt);
+  }
+}
+
+/**
+ * Prints the dry-run listing in JSON format.
+ */
+static void report_dry_run_json (const ak_config *config, const ak_file_v *files) {
+  yyjson_mut_doc *doc = AK_OOM(yyjson_mut_doc_new(NULL));
+
+  yyjson_mut_val *root = yyjson_mut_obj(doc);
+  yyjson_mut_doc_set_root(doc, root);
+
+  yyjson_mut_obj_add_str(doc, root, "version", AK_VERSION_STR);
+  yyjson_mut_obj_add_bool(doc, root, "dry_run", true);
+  yyjson_mut_obj_add_uint(doc, root, "file_count", kv_size(*files));
+
+  yyjson_mut_val *files_arr = yyjson_mut_obj_add_arr(doc, root, "files");
+  for (usize i = 0; i < kv_size(*files); i++) {
+    ak_file *file = &files->items[i];
+    yyjson_mut_val *file_obj = yyjson_mut_obj(doc);
+    file_to_json(file, doc, file_obj, config->report_flags);
+    yyjson_mut_arr_append(files_arr, file_obj);
+  }
+
+  size_t report_len = 0;
+  char *json AK_AUTO(free) = yyjson_mut_write(doc, YYJSON_WRITE_PRETTY, &report_len);
+
+  if (!json) {
+    log_error("Failed to serialise JSON report.");
+    yyjson_mut_doc_free(doc);
+    return;
+  }
+
+  fputs(json, stdout);
+  fputc('\n', stdout);
+  yyjson_mut_doc_free(doc);
+}
+
+void ak_report_print_dry_run (const ak_config *config, const ak_file_v *files) {
+  if (ak_flag_has(config->report_flags, AK_REPORT_FLAG_FMT_JSON)) {
+    report_dry_run_json(config, files);
+  } else {
+    report_dry_run_text(config, files);
   }
 }
 

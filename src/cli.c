@@ -109,7 +109,18 @@ static const ak_cli_opt_def cli_opt_defs[] = {
    .short_name = 0,
    .has_arg = no_argument,
    .metavar = 0,
-   .help = "Simulate the run without making changes."},
+   .help = "List the files that would be processed, then exit. "
+           " Nothing is hashed and the cache is left untouched."},
+
+  /* --av-log-level */
+  {.val = AK_OPT_AV_LOG_LEVEL,
+   .name = "av-log-level",
+   .short_name = 0,
+   .has_arg = required_argument,
+   .metavar = "str",
+   .help = "Log level for the libav (FFmpeg) libraries. "
+           "Valid options: [auto, quiet, panic, fatal, error, "
+           "warning, info, verbose, debug, trace]. (default: auto)"},
 
   CLI_HEADING("Algorithm & Tuning"),
   /* --segments -s */
@@ -798,6 +809,9 @@ ak_cli_action ak_cli_parse (int argc, char **argv, ak_config *config, ak_paths *
         return AK_CLI_EXIT_OK;
       case AK_OPT_VERBOSE:
         rc = verbose_opt(&config->verbosity, def, optarg);
+        break;
+      case AK_OPT_DRY_RUN:
+        config->runtime_flags |= AK_RUNTIME_FLAG_DRYRUN;
         break;
       case AK_OPT_THREADS:
         rc = parse_u64_arg(def, optarg, 0, INT_MAX, &threads);
