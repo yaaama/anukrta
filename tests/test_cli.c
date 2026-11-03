@@ -1,189 +1,258 @@
 #include <criterion/criterion.h>
-#include <criterion/new/assert.h>
 #include <criterion/redirect.h>
-#include <errno.h>
-#include <getopt.h>
+#include <stdint.h>
 
-#include "../src/cli.h"
+#include "cli.h"
 #include "config.h"
+#include "defs.h"
+#include "explore.h"
+#include "kvec.h"
+#include "util.h"
 
-static void reset_optind (void) { optind = 1; }
+TestSuite(CLI, .description = "Tests for the current command-line parser API");
 
-static void setup (void) {
-  /* Reset option index */
-  reset_optind();
-  /* Redirect standard output and err from tests */
-  cr_redirect_stdout();
-  cr_redirect_stderr();
-}
+#define CLI_ARGC(argv) ((int) (AK_ARRAY_SIZE(argv) - 1))
 
-TestSuite(CLI, .init = setup, .description = "CLI Related Unit Tests");
+#define ASSERT_CLI_FAILS(argv)                                                                   \
+  do {                                                                                           \
+    ak_config config = anukrta_default_config();                                                 \
+    ak_paths paths;                                                                              \
+    cr_assert_eq(ak_cli_parse(CLI_ARGC(argv), argv, &config, &paths, stderr), AK_CLI_EXIT_FAIL); \
+    kv_destroy(paths);                                                                           \
+  } while (0)
 
-/* Testing without any options (default behaviour) */
-Test (CLI,
-      general_args_none,
-      .description = "Test for when no arguments are passed") {
-  anukrta_config config = {0};
+Test (CLI, no_args_uses_defaults_and_current_directory) {
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
   char *argv[] = {"anukrta", NULL};
-  int argc = 1;
 
-  int ret = anu_cli_parse_options(&config, argc, argv);
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(argv), argv, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert_eq(kv_size(paths), 0);
+  cr_assert(ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_SCAN_CURR_DIR));
+  cr_assert_eq(config.segments, AK_CFG_DEFAULT_SEGMENTS);
+  cr_assert_eq(config.threshold, AK_CFG_DEFAULT_THRESHOLD);
+  cr_assert_eq(config.skip_duration, AK_CFG_DEFAULT_SKIP_DURATION);
+  cr_assert(config.thread_count > 0);
 
-  cr_assert(ret == 0);
-  cr_assert(eq(config.runtime_flags & RT_SCAN_CURR_DIR, RT_SCAN_CURR_DIR));
-  cr_assert(zero(config.runtime_flags & RT_VERBOSE));
+  kv_destroy(paths);
 }
 
-Test (CLI,
-      general_args_positional,
-      .description = "Test positional argument parsing") {
-  anukrta_config config = {0};
-  char *argv[] = {"anukrta", "/path/to/vids", "/other/path", NULL};
-  int argc = 3;
+Test (CLI, positional_paths_after_double_dash) {
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
+  char *argv[] = {"anukrta", "--", "/path/to/vids", "-leading-dash.mp4", NULL};
 
-  int ret = anu_cli_parse_options(&config, argc, argv);
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(argv), argv, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert_eq(kv_size(paths), 2);
+  cr_assert_str_eq(kv_A(paths, 0), "/path/to/vids");
+  cr_assert_str_eq(kv_A(paths, 1), "-leading-dash.mp4");
+  cr_assert(!ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_SCAN_CURR_DIR));
 
-  cr_assert(ret == 0);
-  cr_assert(config.paths_count == 2);
-  cr_assert(eq(str, config.paths[0], "/path/to/vids"));
-  cr_assert(eq(str, config.paths[1], "/other/path"));
-
-  cr_assert(zero(config.runtime_flags & RT_SCAN_CURR_DIR));
+  kv_destroy(paths);
 }
 
-Test (CLI,
-      general_args_numeric,
-      .description = "Test parsing of numerical options (short & long)") {
-  anukrta_config config = {0};
-  int argc = 5;
-  int ret;
+Test (CLI, numeric_options) {
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
+  char *argv[] = {
+    "anukrta", "-s", "15", "-t", "30", "--threads=1", "--skip-duration=120", NULL,
+  };
 
-  /* SHORT */
-  char segment_c[] = "15";
-  char thread_c[] = "30";
-  char *argv_short[] = {"anukrta", "-s", segment_c, "-t", thread_c, NULL};
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(argv), argv, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert_eq(config.segments, 15);
+  cr_assert_eq(config.threshold, 30);
+  cr_assert_eq(config.thread_count, 1);
+  cr_assert_eq(config.skip_duration, 120);
 
-  ret = anu_cli_parse_options(&config, argc, argv_short);
-  cr_assert(ret == 0);
-  cr_assert(config.segments == 15);
-  cr_assert(config.threshold == 30);
-
-  /* LONG */
-  reset_optind();
-  char thread_c_long[] = "10";
-  char segment_c_long[] = "8";
-  char *argv_long[] = {"anukrta",    "--threads",    thread_c_long,
-                       "--segments", segment_c_long, NULL};
-
-  ret = anu_cli_parse_options(&config, argc, argv_long);
-
-  cr_assert(ret == 0);
-  cr_assert(config.segments == 8);
-  cr_assert(config.thread_count == 10);
+  kv_destroy(paths);
 }
 
-/* --help */
-Test (CLI, help_flag_long, .description = "Parsing help flags (short & long)") {
-  anukrta_config config = {0};
-  int argc = 2;
-  int ret;
+Test (CLI, numeric_boundaries) {
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
+  char *minimums[] = {
+    "anukrta", "--segments=1", "--threshold=0", "--skip-duration=0", NULL,
+  };
 
-  /* SHORT */
-  char *argv_short[] = {"anukrta", "-h", NULL};
-  ret = anu_cli_parse_options(&config, argc, argv_short);
-  cr_assert(ret == 0);
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(minimums), minimums, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert_eq(config.segments, 1);
+  cr_assert_eq(config.threshold, 0);
+  cr_assert_eq(config.skip_duration, 0);
+  kv_destroy(paths);
 
-  cr_assert(gt(config.runtime_flags & RT_EXIT_EARLY, 0));
+  config = anukrta_default_config();
+  char *maximums[] = {
+    "anukrta", "--segments=20", "--threshold=64", "--skip-duration=9223372036854775806", NULL,
+  };
 
-  /* LONG */
-  reset_optind();
-  char *argv_long[] = {"anukrta", "--help", NULL};
-  ret = anu_cli_parse_options(&config, argc, argv_long);
-
-  cr_assert(gt(config.runtime_flags & RT_EXIT_EARLY, 0));
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(maximums), maximums, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert_eq(config.segments, AK_MAX_VIDEO_SEGMENTS);
+  cr_assert_eq(config.threshold, AK_HAMMING_MAX);
+  cr_assert_eq(config.skip_duration, INT64_MAX - 1);
+  kv_destroy(paths);
 }
 
-/* '--verbose' */
-Test (CLI,
-      verbose_flag_long,
-      .description = "Parsing verbose flags (short & long)") {
-  anukrta_config config = {0};
-  char *verbose_long[] = {"anukrta", "--verbose", NULL};
-  int verbose_long_c = 2;
-  int ret = anu_cli_parse_options(&config, verbose_long_c, verbose_long);
+Test (CLI, invalid_numeric_options) {
+  cr_redirect_stderr();
 
-  cr_assert(ret == 0);
+  char *segments_zero[] = {"anukrta", "--segments=0", NULL};
+  char *segments_high[] = {"anukrta", "--segments=21", NULL};
+  char *segments_negative[] = {"anukrta", "--segments=-1", NULL};
+  char *segments_trailing[] = {"anukrta", "--segments=3frames", NULL};
+  char *threshold_high[] = {"anukrta", "--threshold=65", NULL};
+  char *threshold_negative[] = {"anukrta", "--threshold=-1", NULL};
+  char *threads_negative[] = {"anukrta", "--threads=-1", NULL};
+  char *duration_negative[] = {"anukrta", "--skip-duration=-1", NULL};
 
-  cr_assert(gt(config.runtime_flags & RT_VERBOSE, 0));
-
-  char *verbose_short[] = {"anukrta", "-v", NULL};
-  int verbose_short_c = 2;
-  ret = anu_cli_parse_options(&config, verbose_short_c, verbose_short);
-  cr_assert(ret == 0);
-  cr_assert(gt(config.runtime_flags & RT_VERBOSE, 0));
+  ASSERT_CLI_FAILS(segments_zero);
+  ASSERT_CLI_FAILS(segments_high);
+  ASSERT_CLI_FAILS(segments_negative);
+  ASSERT_CLI_FAILS(segments_trailing);
+  ASSERT_CLI_FAILS(threshold_high);
+  ASSERT_CLI_FAILS(threshold_negative);
+  ASSERT_CLI_FAILS(threads_negative);
+  ASSERT_CLI_FAILS(duration_negative);
 }
 
-/* --dry-run */
-Test (CLI, dryrun_flag, .description = "Parsing '--dry-run' flag") {
-  anukrta_config config = {0};
-  /* Note: dry-run uses the 'flag' pointer in struct option */
-  char *argv[] = {"anukrta", "--dry-run", NULL};
-  int argc = 2;
+Test (CLI, boolean_options_disable_flags) {
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
+  char *argv[] = {
+    "anukrta",
+    "--cache=no",
+    "--progress-bar=off",
+    "--detect-bars=false",
+    "--detect-black=0",
+    "--detect-rotation=no",
+    "--print-hashes=yes",
+    "--print-unique=no",
+    "--human-size=off",
+    "--human-time=off",
+    NULL,
+  };
 
-  int ret = anu_cli_parse_options(&config, argc, argv);
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(argv), argv, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert(!ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_CACHE));
+  cr_assert(!ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_PROGRESS_BAR));
+  cr_assert(!ak_flag_has(config.detect_flags, AK_DETECT_FLAG_BARS));
+  cr_assert(!ak_flag_has(config.detect_flags, AK_DETECT_FLAG_BLACK_FRAME));
+  cr_assert(!ak_flag_has(config.detect_flags, AK_DETECT_FLAG_ROTATION));
+  cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_PRINT_HASHES));
+  cr_assert(!ak_flag_has(config.report_flags, AK_REPORT_FLAG_PRINT_UNIQUE_FILES));
+  cr_assert(!ak_flag_has(config.report_flags, AK_REPORT_FLAG_HUMAN_SIZE));
+  cr_assert(!ak_flag_has(config.report_flags, AK_REPORT_FLAG_HUMAN_TIME));
 
-  cr_assert(ret == 0);
-
-  cr_assert(gt(config.runtime_flags & RT_DRY_RUN, 0));
+  kv_destroy(paths);
 }
 
-/* --version */
-Test (CLI, version_exit_early, .description = "Parsing '--version' flag") {
-  anukrta_config config = {0};
-  char *argv[] = {"anukrta", "--version", NULL};
-  int argc = 2;
+Test (CLI, bare_boolean_options_enable_flags) {
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
+  config.runtime_flags &= ~(AK_RUNTIME_FLAG_CACHE | AK_RUNTIME_FLAG_PROGRESS_BAR);
+  config.detect_flags = 0;
+  config.report_flags = 0;
 
-  int ret = anu_cli_parse_options(&config, argc, argv);
+  char *argv[] = {
+    "anukrta",
+    "--cache",
+    "--progress-bar",
+    "--detect-bars",
+    "--detect-black",
+    "--detect-rotation",
+    "--print-hashes",
+    "--print-unique",
+    "--human-size",
+    "--human-time",
+    NULL,
+  };
 
-  cr_assert(ret == 0);
-  cr_assert(gt(config.runtime_flags & RT_EXIT_EARLY, 0));
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(argv), argv, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert(ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_CACHE));
+  cr_assert(ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_PROGRESS_BAR));
+  cr_assert(ak_flag_has(config.detect_flags, AK_DETECT_FLAG_BARS));
+  cr_assert(ak_flag_has(config.detect_flags, AK_DETECT_FLAG_BLACK_FRAME));
+  cr_assert(ak_flag_has(config.detect_flags, AK_DETECT_FLAG_ROTATION));
+  cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_PRINT_HASHES));
+  cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_PRINT_UNIQUE_FILES));
+  cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_HUMAN_SIZE));
+  cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_HUMAN_TIME));
+
+  kv_destroy(paths);
 }
 
-/* Invalid -s value */
-Test (CLI,
-      segments_short_invalid,
-      .description = "Pass invalid value for segments option") {
-  anukrta_config config = {0};
-  /* Segments max is 50 */
-  char *argv_short[] = {"anukrta", "-s", "999", NULL};
-  char *argv_long[] = {"anukrta", "--segments", "999", NULL};
-  int argc = 3;
+Test (CLI, invalid_boolean_and_format_values) {
+  cr_redirect_stderr();
 
-  int ret = anu_cli_parse_options(&config, argc, argv_short);
-
-  cr_assert(ret == EINVAL);
-
-  cr_assert(gt(config.runtime_flags & RT_EXIT_EARLY, 0));
-
-  reset_optind();
-  ret = anu_cli_parse_options(&config, argc, argv_long);
-
-  cr_assert(ret == EINVAL);
-
-  cr_assert(gt(config.runtime_flags & RT_EXIT_EARLY, 0));
+  char *invalid_bool[] = {"anukrta", "--cache=maybe", NULL};
+  char *invalid_format[] = {"anukrta", "--format=xml", NULL};
+  ASSERT_CLI_FAILS(invalid_bool);
+  ASSERT_CLI_FAILS(invalid_format);
 }
 
-/* Missing arg for '-t' */
-Test (CLI,
-      threads_args_none,
-      .description = "Missing argument for option '-t'") {
-  anukrta_config config = {0};
-  /* -t requires an argument */
-  char *argv[] = {"anukrta", "-t", NULL};
-  int argc = 2;
+Test (CLI, report_format_is_case_insensitive_and_reversible) {
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
+  char *json[] = {"anukrta", "--format=JSON", NULL};
 
-  int ret = anu_cli_parse_options(&config, argc, argv);
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(json), json, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_FMT_JSON));
+  kv_destroy(paths);
 
-  cr_assert(ret == 22);
-  cr_assert(gt(config.runtime_flags & RT_EXIT_EARLY, 0));
+  char *text[] = {"anukrta", "--format=text", NULL};
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(text), text, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert(!ak_flag_has(config.report_flags, AK_REPORT_FLAG_FMT_JSON));
+  kv_destroy(paths);
+}
+
+Test (CLI, verbosity_stacking_explicit_values_and_cap) {
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
+  char *stacked[] = {"anukrta", "-vvvv", NULL};
+
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(stacked), stacked, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert_eq(config.verbosity, 4);
+  kv_destroy(paths);
+
+  config = anukrta_default_config();
+  char *explicit_level[] = {"anukrta", "--verbose=2", NULL};
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(explicit_level), explicit_level, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert_eq(config.verbosity, 2);
+  kv_destroy(paths);
+
+  config = anukrta_default_config();
+  char *beyond_cap[] = {"anukrta", "-vvvvvv", NULL};
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(beyond_cap), beyond_cap, &config, &paths, stderr), AK_CLI_RUN);
+  cr_assert_eq(config.verbosity, 4);
+  kv_destroy(paths);
+
+  cr_redirect_stderr();
+  char *invalid[] = {"anukrta", "--verbose=5", NULL};
+  ASSERT_CLI_FAILS(invalid);
+}
+
+Test (CLI, help_and_version_exit_successfully) {
+  cr_redirect_stdout();
+
+  ak_config config = anukrta_default_config();
+  ak_paths paths;
+  char *help[] = {"anukrta", "--help", NULL};
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(help), help, &config, &paths, stderr), AK_CLI_EXIT_OK);
+  kv_destroy(paths);
+
+  config = anukrta_default_config();
+  char *version[] = {"anukrta", "--version", NULL};
+  cr_assert_eq(ak_cli_parse(CLI_ARGC(version), version, &config, &paths, stderr), AK_CLI_EXIT_OK);
+  kv_destroy(paths);
+}
+
+Test (CLI, malformed_options_fail) {
+  cr_redirect_stderr();
+
+  char *missing[] = {"anukrta", "-s", NULL};
+  char *unknown[] = {"anukrta", "--not-an-option", NULL};
+  char *abbreviated[] = {"anukrta", "--seg=3", NULL};
+
+  ASSERT_CLI_FAILS(missing);
+  ASSERT_CLI_FAILS(unknown);
+  ASSERT_CLI_FAILS(abbreviated);
 }

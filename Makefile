@@ -95,7 +95,7 @@ $(VARIANTS): $(VENDOR_ARCS)
 # Requires -Dbuild_tests=true
 test: $(VARIANT)
 	@echo "--- Testing [$(VARIANT)] ---"
-	$(Q)meson test -C $(BUILD_DIR) -q --no-rebuild --print-errorlogs
+	$(Q)meson test -C $(BUILD_DIR) --no-rebuild --print-errorlogs
 
 # ==========================================
 #   Clean

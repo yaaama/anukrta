@@ -281,14 +281,14 @@ endif
 #   Tests (criterion)
 # ============================================================
 if get_option('build_tests') and buildtype != 'release'
-    criterion_dep = dependency('criterion', required: false)
+    criterion_dep = dependency('criterion', required: true)
     if criterion_dep.found() and test_sources.length() > 0
         test_cflags = cc.get_supported_arguments(
-            ['-w', '-ftrack-macro-expansion=0', '-fmacro-backtrace-limit=1'],
+            ['-w'],
         )
         nproc = run_command('nproc', check: false).stdout().strip()
         if nproc == ''
-            nproc = '4'
+            nproc = '1'
         endif
         test_exe = executable(
             'unit_tests',
@@ -298,11 +298,12 @@ if get_option('build_tests') and buildtype != 'release'
             build_rpath: ffmpeg_rpath,
         )
         test(
-            'unit',
-            test_exe,
-            args: ['-j' + nproc],
-            env: san_env,
-            timeout: 120,
+          'unit',
+          test_exe,
+          args: ['--tap=/dev/stdout', '-j' + nproc],
+          protocol: 'tap',
+          env: san_env,
+          timeout: 120,
         )
     endif
 endif

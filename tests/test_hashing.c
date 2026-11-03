@@ -8,60 +8,71 @@
 
 #define IMG_MATRIX_LEN 1024
 
-/* Tests for when the input matrixes are the same value. */
+static void make_gradient (uint8_t *pixels, uint8_t offset) {
+  for (size_t y = 0; y < AK_PHASH_INPUT_SIZE; y++) {
+    for (size_t x = 0; x < AK_PHASH_INPUT_SIZE; x++) {
+      pixels[(y * AK_PHASH_INPUT_SIZE) + x] = (uint8_t) (offset + ((x + y) % 16));
+    }
+  }
+}
+
 Test (hashing, dct_flat_values) {
-
-  /* Matrix of all 0's */
   uint8_t zero_value[IMG_MATRIX_LEN] = {0};
-  uint64_t zero_hash_result = dct_hash(zero_value);
-
-  /* Matrix of all 1's */
   uint8_t one_value[IMG_MATRIX_LEN];
-  memset(one_value, 1, IMG_MATRIX_LEN);
-  uint64_t one_hash_result = dct_hash(one_value);
-
-  /* Matrix of all 100's */
   uint8_t onehundred_value[IMG_MATRIX_LEN];
-  memset(onehundred_value, 100, IMG_MATRIX_LEN);
+  memset(one_value, 1, sizeof(one_value));
+  memset(onehundred_value, 100, sizeof(onehundred_value));
+
+  uint64_t zero_hash_result = dct_hash(zero_value);
+  uint64_t one_hash_result = dct_hash(one_value);
   uint64_t onehundred_hash_result = dct_hash(onehundred_value);
 
-  cr_assert(eq(u64, zero_hash_result, 0,
-               "Matrix of all '0's should return 0. Returned: %lx instead: ", zero_hash_result));
+  cr_assert(eq(u64, zero_hash_result, 0));
+  cr_assert(eq(u64, one_hash_result, 0));
+  cr_assert(eq(u64, onehundred_hash_result, 0));
+}
 
-  cr_assert(eq(u64, one_hash_result, 0, "Matrix of all '1's should return 0. Returned: %lx instead.",
-               one_hash_result));
+Test (hashing, dct_is_deterministic) {
+  uint8_t pixels[IMG_MATRIX_LEN];
+  make_gradient(pixels, 20);
 
-  cr_assert(eq(u64, onehundred_hash_result, 0,
-               "Matrix of all '100's should return 0. Returned: %lx instead.", onehundred_hash_result));
+  uint64_t first = dct_hash(pixels);
+  uint64_t second = dct_hash(pixels);
+  cr_assert(eq(u64, first, second));
+}
+
+Test (hashing, dct_ignores_a_constant_brightness_shift) {
+  uint8_t original[IMG_MATRIX_LEN];
+  uint8_t brighter[IMG_MATRIX_LEN];
+  make_gradient(original, 20);
+  make_gradient(brighter, 60);
+
+  cr_assert(eq(u64, dct_hash(original), dct_hash(brighter)));
+}
+
+Test (hashing, dct_distinguishes_different_patterns) {
+  uint8_t gradient[IMG_MATRIX_LEN];
+  uint8_t checkerboard[IMG_MATRIX_LEN];
+  make_gradient(gradient, 20);
+
+  for (size_t y = 0; y < AK_PHASH_INPUT_SIZE; y++) {
+    for (size_t x = 0; x < AK_PHASH_INPUT_SIZE; x++) {
+      checkerboard[(y * AK_PHASH_INPUT_SIZE) + x] = ((x + y) % 2) ? 180 : 20;
+    }
+  }
+
+  cr_assert(ne(u64, dct_hash(gradient), dct_hash(checkerboard)));
 }
 
 Test (hashing, hamming_distances) {
-
   uint64_t hamming[] = {
-    // 0 Distance
-    0x2e4d99e644b1bf0e,
-    0x2e4d99e644b1bf0e,
-
-    // 1 Distance
-    0x2e4d99e444b1bf0e,
-    0x2e4d99e644b1bf0e,
-
-    // 31
-    0x2e4d99e444b1bf0e,
-    0x68141b6d97eeb979,
+    0x2e4d99e644b1bf0e, 0x2e4d99e644b1bf0e, 0x2e4d99e444b1bf0e,
+    0x2e4d99e644b1bf0e, 0x2e4d99e444b1bf0e, 0x68141b6d97eeb979,
   };
-  int hamming_answers[] = {
-    0,
-    1,
-    31,
-  };
-  int answer_idx = 0;
-  int distance = 0;
-  for (int i = 0; i < (int) AK_ARRAY_SIZE(hamming); i += 2) {
-    distance = hamming_distance(hamming[i], hamming[i + 1]);
+  unsigned int hamming_answers[] = {0, 1, 31};
 
-    cr_assert(eq(int, distance, hamming_answers[answer_idx], "Distance should be 1 for hash %lx and %lx.",
-                 hamming[i], hamming[i + 1]));
-    ++answer_idx;
+  for (size_t i = 0; i < AK_ARRAY_SIZE(hamming_answers); i++) {
+    unsigned int distance = hamming_distance(hamming[i * 2], hamming[(i * 2) + 1]);
+    cr_assert(eq(uint, distance, hamming_answers[i]));
   }
 }

@@ -1,106 +1,231 @@
 #include <criterion/criterion.h>
+#include <stdint.h>
 #include <string.h>
 
-#include "../src/report.h"
-#include "../src/tree.h"
+#include "config.h"
+#include "defs.h"
 #include "explore.h"
 #include "kvec.h"
+#include "log.h"
+#include "report.h"
+#include "tree.h"
+#include "util.h"
 
-TestSuite(Report, .description = "Tests for Report Generation and Formatting");
+static void quiet_test_logging (void) {
+  log_set_quiet(true);
+}
+
+TestSuite(Report, .description = "Tests for report generation and formatting", .init = quiet_test_logging);
+
+static ak_file_v make_files (const char *const *paths, const u64 *sizes, usize count) {
+  ak_file_v files;
+  kv_init(files);
+
+  for (usize i = 0; i < count; i++) {
+    ak_file file = {
+      .path = strdup(paths[i]),
+      .size = sizes ? sizes[i] : 0,
+      .duration_us = (i64) (i + 1) * 1000000,
+    };
+    kv_push(files, file);
+  }
+  return files;
+}
+
+static bk_node *make_tree (const ak_hash_entry *entries,
+                           const AK_STATUS *statuses,
+                           usize file_count,
+                           usize segments) {
+  bk_node *tree = NULL;
+
+  for (usize i = 0; i < file_count; i++) {
+    if (statuses[i] != AK_OK && statuses[i] != AK_STATUS_FILE_CACHED) {
+      continue;
+    }
+    for (usize segment = 0; segment < segments; segment++) {
+      bk_tree_insert(&tree, entries[(i * segments) + segment].hash, i);
+    }
+  }
+  return tree;
+}
+
+static bool group_contains (const u64_vec *group, u64 file_id) {
+  for (usize i = 0; i < kv_size(*group); i++) {
+    if (kv_A(*group, i) == file_id) {
+      return true;
+    }
+  }
+  return false;
+}
 
 Test (Report, human_sizing_iec) {
   char buf[64];
 
-  /* Test Byte output */
-  get_human_sizing_iec(500, buf);
+  cr_assert_not_null(get_human_sizing_iec(0, buf, sizeof(buf)));
+  cr_assert_str_eq(buf, "0 B");
+  cr_assert_not_null(get_human_sizing_iec(500, buf, sizeof(buf)));
   cr_assert_str_eq(buf, "500 B");
-
-  /* Test Exact Kibibyte */
-  get_human_sizing_iec(1024, buf);
+  cr_assert_not_null(get_human_sizing_iec(1024, buf, sizeof(buf)));
   cr_assert_str_eq(buf, "1.00 KiB");
-
-  /* Test Fractions (e.g., 1.5 MiB = 1024 * 1024 * 1.5 = 1572864) */
-  get_human_sizing_iec(1572864, buf);
+  cr_assert_not_null(get_human_sizing_iec(1572864, buf, sizeof(buf)));
   cr_assert_str_eq(buf, "1.50 MiB");
-
-  /* Test large sizes */
-  get_human_sizing_iec(1073741824ULL, buf); /* 1 GiB */
+  cr_assert_not_null(get_human_sizing_iec(1073741824ULL, buf, sizeof(buf)));
   cr_assert_str_eq(buf, "1.00 GiB");
+  cr_assert_not_null(get_human_sizing_iec(1099511627776ULL, buf, sizeof(buf)));
+  cr_assert_str_eq(buf, "1.00 TiB");
 }
 
-Test (Report, generate_duplicate_groups) {
-  /*
-   * Simulate a scenario with 4 files:
-   * File 0 and File 1 are identical (Distance 0).
-   * File 2 is slightly different but within threshold of File 1 (Distance 1).
-   * File 3 is completely unique.
-   */
+Test (Report, human_sizing_rejects_an_undersized_buffer) {
+  char buf[4];
+  memset(buf, 'x', sizeof(buf));
 
-  anukrta_config config = {.segments = 1, .threshold = 2};
+  cr_assert_null(get_human_sizing_iec(1024, buf, sizeof(buf)));
+  for (usize i = 0; i < sizeof(buf); i++) {
+    cr_assert_eq(buf[i], '\0');
+  }
+}
 
-  anu_file_vec files;
-  kv_init(files);
-  anu_file f0 = {.path = strdup("v0.mp4")};
-  anu_file f1 = {.path = strdup("v1.mp4")};
-  anu_file f2 = {.path = strdup("v2.mp4")};
-  anu_file f3 = {.path = strdup("v3.mp4")};
-  kv_push(files, f0);
-  kv_push(files, f1);
-  kv_push(files, f2);
-  kv_push(files, f3);
-
-  /* Setup the flat hashes array (1 segment per file) */
-  uint64_t hashes[4] = {
-    0x0000000000000000, /* File 0 */
-    0x0000000000000000, /* File 1 */
-    0x0000000000000001, /* File 2 */
-    0xFFFFFFFFFFFFFFFF  /* File 3 */
+Test (Report, transitive_matches_form_one_group) {
+  const char *paths[] = {"v0.mp4", "v1.mp4", "v2.mp4", "unique.mp4"};
+  ak_file_v files = make_files(paths, NULL, AK_ARRAY_SIZE(paths));
+  AK_STATUS statuses[] = {AK_OK, AK_OK, AK_OK, AK_OK};
+  ak_config config = {.segments = 1, .threshold = 2};
+  ak_hash_entry entries[] = {
+    {.hash = 0x0}, /* A and B differ by two bits. */
+    {.hash = 0x3}, /* B and C differ by two bits. */
+    {.hash = 0xF}, /* A and C differ by four bits. */
+    {.hash = UINT64_MAX},
   };
+  bk_node *tree = make_tree(entries, statuses, AK_ARRAY_SIZE(statuses), config.segments);
 
-  /* Populate the BK-Tree manually */
-  bk_node *tree = NULL;
-  for (size_t i = 0; i < 4; i++) {
-    bk_tree_insert(&tree, hashes[i], i);
-  }
+  ak_report report = ak_report_build(&files, statuses, entries, &config, tree);
 
-  /* Generate the report using Union-Find */
-  anu_report report = anu_generate_report(&files, hashes, &config, tree);
+  cr_assert_eq(kv_size(report.groups), 1);
+  cr_assert_eq(kv_size(kv_A(report.groups, 0)), 3);
+  cr_assert(group_contains(&kv_A(report.groups, 0), 0));
+  cr_assert(group_contains(&kv_A(report.groups, 0), 1));
+  cr_assert(group_contains(&kv_A(report.groups, 0), 2));
+  cr_assert_eq(kv_size(report.unique), 1);
+  cr_assert_eq(kv_A(report.unique, 0), 3);
+  cr_assert_eq(kv_size(report.skipped), 0);
 
-  /*
-   * Expected outcome:
-   * Group 1: Files 0, 1, and 2 (transitive matching through threshold)
-   * File 3 is isolated and should NOT appear in the report (groups must be > 1 item).
-   */
-  cr_assert_eq(kv_size(report.groups), 1,
-               "There should be exactly 1 duplicate group");
-  cr_assert_eq(kv_size(*report.groups.items), 3,
-               "Group should contain 3 files");
-
-  /* Verify the correct IDs are in the group (order doesn't matter, but based on your loop it's 0, 1, 2) */
-  bool has_0 = false;
-  bool has_1 = false;
-  bool has_2 = false;
-  for (size_t i = 0; i < 3; i++) {
-    uint64_t id = report.groups.items->items[i];
-    if (id == 0) {
-      has_0 = true;
-    }
-    if (id == 1) {
-      has_1 = true;
-    }
-    if (id == 2) {
-      has_2 = true;
-    }
-  }
-
-  cr_assert(has_0 && has_1 && has_2,
-            "Group should exactly contain File IDs 0, 1, and 2");
-
-  /* Clean up */
-  anu_report_destroy(&report);
+  ak_report_destroy(&report);
   bk_tree_node_free(tree);
+  ak_file_v_destroy(&files);
+}
 
-  /* Must dequeue and free paths to avoid memory leak in test */
-  anu_file tmp;
-  anu_file_vec_destroy(&files);
+Test (Report, duplicate_unique_and_skipped_files_are_classified) {
+  const char *paths[] = {"copy-a.mp4", "copy-b.mp4", "unique.mp4", "short.mp4"};
+  ak_file_v files = make_files(paths, NULL, AK_ARRAY_SIZE(paths));
+  AK_STATUS statuses[] = {AK_OK, AK_STATUS_FILE_CACHED, AK_OK, AK_SKIP_SHORT_DURATION};
+  ak_config config = {.segments = 1, .threshold = 0};
+  ak_hash_entry entries[] = {
+    {.hash = 0x1234},
+    {.hash = 0x1234},
+    {.hash = 0x5678},
+    {.hash = 0},
+  };
+  bk_node *tree = make_tree(entries, statuses, AK_ARRAY_SIZE(statuses), config.segments);
+
+  ak_report report = ak_report_build(&files, statuses, entries, &config, tree);
+
+  cr_assert_eq(kv_size(report.groups), 1);
+  cr_assert_eq(kv_size(kv_A(report.groups, 0)), 2);
+  cr_assert(group_contains(&kv_A(report.groups, 0), 0));
+  cr_assert(group_contains(&kv_A(report.groups, 0), 1));
+  cr_assert_eq(kv_size(report.unique), 1);
+  cr_assert_eq(kv_A(report.unique, 0), 2);
+  cr_assert_eq(kv_size(report.skipped), 1);
+  cr_assert_eq(kv_A(report.skipped, 0), 3);
+
+  ak_report_destroy(&report);
+  bk_tree_node_free(tree);
+  ak_file_v_destroy(&files);
+}
+
+Test (Report, largest_file_is_elected_first) {
+  const char *paths[] = {"small.mp4", "large.mp4", "medium.mp4"};
+  const u64 sizes[] = {100, 300, 200};
+  ak_file_v files = make_files(paths, sizes, AK_ARRAY_SIZE(paths));
+  AK_STATUS statuses[] = {AK_OK, AK_OK, AK_OK};
+  ak_config config = {
+    .segments = 1,
+    .threshold = 0,
+    .best_file_strategy = AK_BEST_FILE_STRAT_LARGEST,
+  };
+  ak_hash_entry entries[] = {{.hash = 7}, {.hash = 7}, {.hash = 7}};
+  bk_node *tree = make_tree(entries, statuses, AK_ARRAY_SIZE(statuses), config.segments);
+
+  ak_report report = ak_report_build(&files, statuses, entries, &config, tree);
+
+  cr_assert_eq(kv_size(report.groups), 1);
+  cr_assert_eq(kv_A(kv_A(report.groups, 0), 0), 1);
+
+  ak_report_destroy(&report);
+  bk_tree_node_free(tree);
+  ak_file_v_destroy(&files);
+}
+
+Test (Report, equal_file_sizes_use_path_as_tiebreaker) {
+  const char *paths[] = {"middle.mp4", "z-last.mp4", "a-first.mp4"};
+  const u64 sizes[] = {300, 300, 300};
+  ak_file_v files = make_files(paths, sizes, AK_ARRAY_SIZE(paths));
+  AK_STATUS statuses[] = {AK_OK, AK_OK, AK_OK};
+  ak_config config = {
+    .segments = 1,
+    .threshold = 0,
+    .best_file_strategy = AK_BEST_FILE_STRAT_LARGEST,
+  };
+  ak_hash_entry entries[] = {{.hash = 7}, {.hash = 7}, {.hash = 7}};
+  bk_node *tree = make_tree(entries, statuses, AK_ARRAY_SIZE(statuses), config.segments);
+
+  ak_report report = ak_report_build(&files, statuses, entries, &config, tree);
+
+  cr_assert_eq(kv_size(report.groups), 1);
+  cr_assert_eq(kv_A(kv_A(report.groups, 0), 0), 2);
+
+  ak_report_destroy(&report);
+  bk_tree_node_free(tree);
+  ak_file_v_destroy(&files);
+}
+
+Test (Report, any_matching_segment_currently_forms_a_group) {
+  const char *paths[] = {"one.mp4", "two.mp4"};
+  ak_file_v files = make_files(paths, NULL, AK_ARRAY_SIZE(paths));
+  AK_STATUS statuses[] = {AK_OK, AK_OK};
+  ak_config config = {.segments = 2, .threshold = 0};
+  ak_hash_entry entries[] = {
+    {.hash = 0x0},
+    {.hash = 0x0},
+    {.hash = 0x0},
+    {.hash = UINT64_MAX},
+  };
+  bk_node *tree = make_tree(entries, statuses, AK_ARRAY_SIZE(statuses), config.segments);
+
+  /* Characterization test: update this deliberately if the matching policy
+   * changes from any-segment matching to k-of-n or aggregate matching. */
+  ak_report report = ak_report_build(&files, statuses, entries, &config, tree);
+
+  cr_assert_eq(kv_size(report.groups), 1);
+  cr_assert_eq(kv_size(kv_A(report.groups, 0)), 2);
+  cr_assert_eq(kv_size(report.unique), 0);
+
+  ak_report_destroy(&report);
+  bk_tree_node_free(tree);
+  ak_file_v_destroy(&files);
+}
+
+Test (Report, empty_input_produces_an_empty_report) {
+  ak_file_v files;
+  kv_init(files);
+  ak_config config = {.segments = 1, .threshold = 0};
+
+  ak_report report = ak_report_build(&files, NULL, NULL, &config, NULL);
+
+  cr_assert_eq(kv_size(report.groups), 0);
+  cr_assert_eq(kv_size(report.unique), 0);
+  cr_assert_eq(kv_size(report.skipped), 0);
+
+  ak_report_destroy(&report);
+  ak_file_v_destroy(&files);
 }

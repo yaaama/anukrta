@@ -1,37 +1,55 @@
 #include <criterion/criterion.h>
-#include <criterion/logging.h>
-#include <criterion/new/assert.h>
-#include <string.h>
+#include <stdlib.h>
 
-#include "../src/explore.h"
+#include "explore.h"
+#include "fourcc.h"
 
-TestSuite(FileUtilities,
-          .description = "Test suite for file utility functions.");
+TestSuite(FileUtilities, .description = "Tests for path and file-extension utilities");
+
+static void assert_stem (const char *path, const char *expected) {
+  char *stem = ak_path_basename_stem(path);
+  cr_assert_not_null(stem);
+  cr_assert_str_eq(stem, expected);
+  free(stem);
+}
 
 Test (FileUtilities, basename) {
+  cr_assert_str_eq(ak_path_basename("/etc/random/filename.mp4"), "filename.mp4");
+  cr_assert_str_eq(ak_path_basename("filename.mp4"), "filename.mp4");
+  cr_assert_str_eq(ak_path_basename("/etc/directory/"), "");
+}
 
-  char buffer[100] = {0};
-  char *regular = "/etc/random/filename.mp4";
-  anu_path_basename_stem(regular, &buffer[0], 100);
-  cr_log_info("%s Basename -> %s\n", regular, buffer);
-  cr_assert(eq(str, buffer, "filename"));
+Test (FileUtilities, basename_stem) {
+  assert_stem("/etc/random/filename.mp4", "filename");
+  assert_stem("/etc/random/noextension", "noextension");
+  assert_stem("filename.mp4", "filename");
+  assert_stem("archive.backup.mp4", "archive.backup");
+  assert_stem("/etc/directory/directory2/", "");
+}
 
-  memset(&buffer[0], 0, 100);
+Test (FileUtilities, hidden_file_stems) {
+  assert_stem(".profile", ".profile");
+  assert_stem(".hidden.mp4", ".hidden");
+  assert_stem("/tmp/.video.mkv", ".video");
+}
 
-  char *no_ext = "/etc/random/noextension";
-  anu_path_basename_stem(no_ext, &buffer[0], 100);
-  cr_log_info("%s Basename -> %s\n", no_ext, buffer);
-  cr_assert(eq(str, buffer, "noextension"));
+Test (FileUtilities, every_advertised_extension_is_accepted) {
+#define X(id, c1, c2, c3, c4, lower, upper)                    \
+  do {                                                         \
+    cr_assert(ak_explore_ext_supported("clip." lower));        \
+    cr_assert(ak_explore_ext_supported("clip." upper));        \
+    cr_assert(ak_explore_ext_supported("clip.backup." lower)); \
+  } while (0);
+  AK_VIDEO_EXT_TABLE
+#undef X
+}
 
-  memset(&buffer[0], 0, 100);
-  char *no_slash = "filename.mp4";
-  anu_path_basename_stem(no_slash, &buffer[0], 100);
-  cr_log_info("%s Basename -> %s\n", no_slash, buffer);
-  cr_assert(eq(str, buffer, "filename"));
-
-  memset(&buffer[0], 0, 100);
-  char *directory = "/etc/directory/directory2/";
-  anu_path_basename_stem(directory, &buffer[0], 100);
-  cr_log_info("%s Basename -> %s\n", directory, buffer);
-  cr_assert(zero(str, buffer));
+Test (FileUtilities, unsupported_extensions_are_rejected) {
+  cr_assert(!ak_explore_ext_supported("README"));
+  cr_assert(!ak_explore_ext_supported("README.md"));
+  cr_assert(!ak_explore_ext_supported(".mp4"));
+  cr_assert(!ak_explore_ext_supported("video."));
+  cr_assert(!ak_explore_ext_supported("video.x"));
+  cr_assert(!ak_explore_ext_supported("video.toolong"));
+  cr_assert(!ak_explore_ext_supported("video.mp4.backup"));
 }
