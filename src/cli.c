@@ -42,6 +42,7 @@ typedef enum ak_cli_opt_id {  // NOLINT (*enum-initial-value)
   AK_OPT_THREADS,
   AK_OPT_SKIP_DURATION,
   AK_OPT_DRY_RUN,
+  AK_OPT_AV_LOG_LEVEL,
   AK_OPT_CACHE,
   AK_OPT_PROGRESS_BAR,
   AK_OPT_DETECT_BLACK_FRAME,
@@ -109,8 +110,8 @@ static const ak_cli_opt_def cli_opt_defs[] = {
    .short_name = 0,
    .has_arg = no_argument,
    .metavar = 0,
-   .help = "List the files that would be processed, then exit. "
-           " Nothing is hashed and the cache is left untouched."},
+   .help = "List files that would be processed, then exit. "
+           "Nothing is hashed and the cache is left untouched."},
 
   /* --av-log-level */
   {.val = AK_OPT_AV_LOG_LEVEL,
@@ -118,7 +119,7 @@ static const ak_cli_opt_def cli_opt_defs[] = {
    .short_name = 0,
    .has_arg = required_argument,
    .metavar = "str",
-   .help = "Log level for the libav (FFmpeg) libraries. "
+   .help = "Log level for libAV. "
            "Valid options: [auto, quiet, panic, fatal, error, "
            "warning, info, verbose, debug, trace]. (default: auto)"},
 
@@ -599,6 +600,58 @@ static void print_help (FILE *out) {
   fprintf(out, "\n  Note: It's recommended to precede positional arguments (paths) with '--'.\n");
 }
 
+/**
+ * Canonical names for each libav log level.
+ *
+ * The order must match `AK_AV_LOG_LEVEL_ENUM`; `AK_AV_LOG_AUTO` is handled
+ * separately because it is not a real libav level.
+ */
+static const char *const AK_LAV_LOG_LEVEL_STRV[] = {
+  "auto", "quiet", "panic", "fatal", "error", "warning", "info", "verbose", "debug", "trace",
+};
+
+/* The name table and the enum must stay in sync */
+static_assert(AK_ARRAY_SIZE(AK_LAV_LOG_LEVEL_STRV) == AK_LAV_LOG_LEVEL_END,
+              "One name for each libAV log level");
+
+/**
+ * Returns the canonical name of a libav log level.
+ * @return A static string; never NULL.
+ * @retval "unknown" when log level is not valid.
+ */
+static const char *ak_libav_log_level_str (AK_LAV_LOG_LEVEL_ENUM level) {
+  if (level >= AK_ARRAY_SIZE(AK_LAV_LOG_LEVEL_STRV)) {
+    return "unknown";
+  }
+  return AK_LAV_LOG_LEVEL_STRV[level];
+}
+
+/**
+ * Maps an --av-log-level string to its enum value.
+ * @retval 0 on success, -1 on an unrecognised level (prints error).
+ */
+static int av_log_level_opt (AK_LAV_LOG_LEVEL_ENUM *out, const ak_cli_opt_def *def, const char *arg) {
+
+  if (!arg | !out) {
+    return -1;
+  }
+
+  for (size_t i = 0; i < AK_ARRAY_SIZE(AK_LAV_LOG_LEVEL_STRV); i++) {
+    if (strcasecmp(arg, AK_LAV_LOG_LEVEL_STRV[i]) == 0) {
+      *out = (AK_LAV_LOG_LEVEL_ENUM) i;
+      return 0;
+    }
+  }
+
+  char invoked[64];
+  def_display(invoked, sizeof(invoked), def);
+  fprintf(stderr,
+          "[%s] Error: %s expects one of [auto, quiet, panic, fatal, error, warning, info, verbose, debug, "
+          "trace], got '%s'.\n",
+          CLI_NAME, invoked, arg);
+  return -1;
+}
+
 void ak_cli_print_config (FILE *out, const ak_config *config) {
 
   /* This should be larger than the longest configuration option name  */
@@ -624,6 +677,7 @@ void ak_cli_print_config (FILE *out, const ak_config *config) {
 
   /* Verbosity */
   PRINT_CONFIG_U8("Verbosity", config->verbosity);
+ PRINT_CONFIG_STR("FFmpeg (libAV) Log Level", ak_libav_log_level_str(config->av_log_level));
 
   PRINT_CONFIG_STR("Dry Run", FLAG_VAL(rtflags, AK_RUNTIME_FLAG_DRYRUN));
   PRINT_CONFIG_STR("Scan Current Directory", FLAG_VAL(rtflags, AK_RUNTIME_FLAG_SCAN_CURR_DIR));
@@ -809,6 +863,9 @@ ak_cli_action ak_cli_parse (int argc, char **argv, ak_config *config, ak_paths *
         return AK_CLI_EXIT_OK;
       case AK_OPT_VERBOSE:
         rc = verbose_opt(&config->verbosity, def, optarg);
+        break;
+      case AK_OPT_AV_LOG_LEVEL:
+        rc = av_log_level_opt(&config->av_log_level, def, optarg);
         break;
       case AK_OPT_DRY_RUN:
         config->runtime_flags |= AK_RUNTIME_FLAG_DRYRUN;

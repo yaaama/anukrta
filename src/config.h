@@ -9,6 +9,31 @@
 #define AK_VERSION 0.0.1
 #define AK_VERSION_STR AK_STRINGIFY(AK_VERSION)
 
+/**
+ * @brief Log level for the underlying libav (FFmpeg) libraries.
+ *
+ * These are deliberately independent of `libavutil/log.h` so that this header
+ * does not have to pull in any libav headers. `main.c` maps them onto the
+ * matching `AV_LOG_*` constants.
+ *
+ * @see ak_resolve_av_log_level()
+ */
+typedef enum AK_LAV_LOG_LEVEL_ENUM : uint8_t {
+  /** Derive the level from the application verbosity.
+   * This preserves anukrta's behaviour from before the two were decoupled. */
+  AK_LAV_LOG_AUTO = 0,
+  AK_LAV_LOG_QUIET,     /**< Disable libav logging entirely. */
+  AK_LAV_LOG_PANIC,     /**< Something went really wrong and we will crash. */
+  AK_LAV_LOG_FATAL,     /**< Something went wrong and we will crash. */
+  AK_LAV_LOG_ERROR,     /**< Something went wrong and we cannot recover. */
+  AK_LAV_LOG_WARNING,   /**< Something is not right but we can carry on. */
+  AK_LAV_LOG_INFO,      /**< Standard library information. */
+  AK_LAV_LOG_VERBOSE,   /**< Detailed information. */
+  AK_LAV_LOG_DEBUG,     /**< Stuff which is only useful for libav developers. */
+  AK_LAV_LOG_TRACE,     /**< Everything, including very noisy debug output. */
+  AK_LAV_LOG_LEVEL_END, /**< @warn Trailing sentinel, not a valid log value. */
+} AK_LAV_LOG_LEVEL_ENUM;
+
 typedef enum AK_HASH_TYPE_ENUM {
   AK_HASH_ALGO_AVERAGE = 0, /**< TODO Implement an average hash. */
   AK_HASH_ALGO_DCT,         /**< Standard DCT hashing. */
@@ -43,7 +68,7 @@ typedef enum AK_REPORT_FLAGS_ENUM : uint32_t {
   AK_REPORT_FLAG_HUMAN_TIME = (1U << 4),
 } AK_REPORT_FLAGS_ENUM;
 
-/* START: BEST_FILE_STRATEGIES */
+/* START: AK__BEST_FILE_STRATEGIES */
 #define AK__BEST_FILE_STRATEGIES_(X)                                     \
   X(AK_BEST_FILE_STRAT_NONE, "No Strategy")                              \
   X(AK_BEST_FILE_STRAT_LARGEST, "Largest File")                          \
@@ -98,6 +123,21 @@ typedef struct anu_config {
    * level 3: Trace logging.
    */
   u8 verbosity;
+
+  /**
+   * Logging level for libav (FFmpeg).
+   *
+   * - Valid levels: `auto`, `quiet`, `panic`, `fatal`, `error`, `warning`, `info`,
+   * `verbose`, `debug`, `trace`.
+   * - The default, `auto`, mirrors the verbosity: `-v` → `error`, `-vv` → `info`,
+   * `-vvv` → `verbose`, `-vvvv` → `debug`.
+   * - Any other value is used as-is, so the `libav` log level can be turned up or
+   * down independently of `-v`.
+   *
+   * Example: `--av-log-level=quiet -vvv` keeps FFmpeg silent while anukrta logs
+   * verbosely.
+   */
+  AK_LAV_LOG_LEVEL_ENUM av_log_level;
   /** Similarity threshold (0 to 64) with 64 being completely different. */
   u8 threshold;
   /** Number of segments to hash from a video. */

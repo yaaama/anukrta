@@ -1,5 +1,8 @@
 #include "config.h"
 
+#include <assert.h>
+#include <stddef.h>
+
 #include "util.h"
 
 AK_CONST ak_config anukrta_default_config (void) {
@@ -15,6 +18,7 @@ AK_CONST ak_config anukrta_default_config (void) {
     .report_flags = 0,
     .best_file_strategy = AK_BEST_FILE_STRAT_LARGEST, /* Largest file is considered 'best' */
     .verbosity = 0,                                   /* Silent mode */
+    .av_log_level = AK_LAV_LOG_AUTO,                  /* Derived from verbosity */
   };
 
   config.detect_flags |= AK_DETECT_FLAG_ROTATION;
