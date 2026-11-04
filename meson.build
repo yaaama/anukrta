@@ -280,7 +280,7 @@ endif
 # ============================================================
 #   Tests (criterion)
 # ============================================================
-if get_option('build_tests') and buildtype != 'release'
+if get_option('build_tests')
     criterion_dep = dependency('criterion', required: true)
     if criterion_dep.found() and test_sources.length() > 0
         test_cflags = cc.get_supported_arguments(
