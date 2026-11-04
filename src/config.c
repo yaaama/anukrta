@@ -23,7 +23,6 @@ AK_CONST ak_config anukrta_default_config (void) {
 
   config.detect_flags |= AK_DETECT_FLAG_ROTATION;
   config.detect_flags |= AK_DETECT_FLAG_BARS;
-  config.detect_flags |= AK_DETECT_FLAG_BLACK_FRAME;
   config.runtime_flags |= AK_RUNTIME_FLAG_CACHE;
   config.runtime_flags |= AK_RUNTIME_FLAG_PROGRESS_BAR;
   config.report_flags |= AK_REPORT_FLAG_PRINT_UNIQUE_FILES;

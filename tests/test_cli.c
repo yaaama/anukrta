@@ -122,7 +122,6 @@ Test (CLI, boolean_options_disable_flags) {
     "--cache=no",
     "--progress-bar=off",
     "--detect-bars=false",
-    "--detect-black=0",
     "--detect-rotation=no",
     "--print-hashes=yes",
     "--print-unique=no",
@@ -135,7 +134,6 @@ Test (CLI, boolean_options_disable_flags) {
   cr_assert(!ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_CACHE));
   cr_assert(!ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_PROGRESS_BAR));
   cr_assert(!ak_flag_has(config.detect_flags, AK_DETECT_FLAG_BARS));
-  cr_assert(!ak_flag_has(config.detect_flags, AK_DETECT_FLAG_BLACK_FRAME));
   cr_assert(!ak_flag_has(config.detect_flags, AK_DETECT_FLAG_ROTATION));
   cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_PRINT_HASHES));
   cr_assert(!ak_flag_has(config.report_flags, AK_REPORT_FLAG_PRINT_UNIQUE_FILES));
@@ -153,24 +151,14 @@ Test (CLI, bare_boolean_options_enable_flags) {
   config.report_flags = 0;
 
   char *argv[] = {
-    "anukrta",
-    "--cache",
-    "--progress-bar",
-    "--detect-bars",
-    "--detect-black",
-    "--detect-rotation",
-    "--print-hashes",
-    "--print-unique",
-    "--human-size",
-    "--human-time",
-    NULL,
+    "anukrta",        "--cache",        "--progress-bar", "--detect-bars", "--detect-rotation",
+    "--print-hashes", "--print-unique", "--human-size",   "--human-time",  NULL,
   };
 
   cr_assert_eq(ak_cli_parse(CLI_ARGC(argv), argv, &config, &paths, stderr), AK_CLI_RUN);
   cr_assert(ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_CACHE));
   cr_assert(ak_flag_has(config.runtime_flags, AK_RUNTIME_FLAG_PROGRESS_BAR));
   cr_assert(ak_flag_has(config.detect_flags, AK_DETECT_FLAG_BARS));
-  cr_assert(ak_flag_has(config.detect_flags, AK_DETECT_FLAG_BLACK_FRAME));
   cr_assert(ak_flag_has(config.detect_flags, AK_DETECT_FLAG_ROTATION));
   cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_PRINT_HASHES));
   cr_assert(ak_flag_has(config.report_flags, AK_REPORT_FLAG_PRINT_UNIQUE_FILES));

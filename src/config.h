@@ -40,12 +40,10 @@ typedef enum AK_HASH_TYPE_ENUM {
 } AK_HASH_TYPE_ENUM;
 
 typedef enum AK_DETECT_FLAGS_ENUM : uint32_t {
-  /** Detect black frames and skip them. */
-  AK_DETECT_FLAG_BLACK_FRAME = (1U << 0),
   /** Detect window/pillar/letter boxing and discard those pixels. */
-  AK_DETECT_FLAG_BARS = (1U << 1),
+  AK_DETECT_FLAG_BARS = (1U << 0),
   /** Detect rotation of frame. */
-  AK_DETECT_FLAG_ROTATION = (1U << 2),
+  AK_DETECT_FLAG_ROTATION = (1U << 1),
 } AK_DETECT_FLAGS_ENUM;
 
 typedef enum AK_RUNTIME_FLAGS_ENUM : uint32_t {

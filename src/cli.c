@@ -152,14 +152,6 @@ static const ak_cli_opt_def cli_opt_defs[] = {
 
      CLI_HEADING("Detection"),
 
-     /* --detect-black */
-     {.val = AK_OPT_DETECT_BLACK_FRAME,
-      .name = "detect-black",
-      .short_name = 0,
-      .has_arg = optional_argument,
-      .metavar = "bool",
-      .help = "Detect black frames and skip over them (default: true)."},
-
      /* --detect-bars */
      {.val = AK_OPT_DETECT_BARS,
       .name = "detect-bars",
@@ -698,7 +690,6 @@ void ak_cli_print_config (FILE *out, const ak_config *config) {
 
   PRINT_HEADING("Detection Flags");
   PRINT_CONFIG_STR("Detect Bars", FLAG_VAL(detflags, AK_DETECT_FLAG_BARS));
-  PRINT_CONFIG_STR("Detect Black Frames", FLAG_VAL(detflags, AK_DETECT_FLAG_BLACK_FRAME));
   PRINT_CONFIG_STR("Detect Rotation", FLAG_VAL(detflags, AK_DETECT_FLAG_ROTATION));
   /* clang-format on */
 #undef PRINT_HEADING
@@ -897,9 +888,6 @@ ak_cli_action ak_cli_parse (int argc, char **argv, ak_config *config, ak_paths *
         break;
       case AK_OPT_REPORT_FORMAT:
         rc = report_format_opt(&config->report_flags, def, optarg);
-        break;
-      case AK_OPT_DETECT_BLACK_FRAME:
-        rc = bool_flag(&config->detect_flags, AK_DETECT_FLAG_BLACK_FRAME, true, def, optarg);
         break;
       case AK_OPT_DETECT_BARS:
         rc = bool_flag(&config->detect_flags, AK_DETECT_FLAG_BARS, true, def, optarg);

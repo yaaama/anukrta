@@ -95,7 +95,6 @@ anukrta [OPTIONS...] -- [PATH]...
 **Detection**
 
 - `--detect-bars[=bool (default true)]` : Detect window boxing and automatically crop frames (before hashing) to exclude the bars.
-- `--detect-black[=bool (default true)]` : Detect black frames and skip hashing them.
 - `--detect-rotation[=bool (default true)]` : Read metadata from video and apply rotation if it is specified.
   - Quite useful for iPhone videos where the video rotation is specified in the metadata.
 
