@@ -1161,11 +1161,17 @@ AK_STATUS ak_video_hash (ak_file *file,
   filter_ctx fctx AK_AUTO(filterctx) = {0};
   AVFrame *filtered_frame AK_AUTO(avframe) = NULL;
 
-  /* Check metadata for whether frame should be rotated */
-  int rotation_normalised = normalise_angle_360(get_video_stream_rotation(video_stream));
-  if (rotation_normalised) {
-    log_info("[%s] Detected rotation: %d degrees (normalised)\n", vr_fname, rotation_normalised);
-    filtered_frame = AK_OOM(av_frame_alloc());
+  /*
+   * Detect Rotation
+   */
+  int rotation_normalised = 0;
+  if (ak_flag_has(config->detect_flags, AK_DETECT_FLAG_ROTATION)) {
+    rotation_normalised = normalise_angle_360(get_video_stream_rotation(video_stream));
+
+    if (rotation_normalised) {
+      log_info("[%s] Detected rotation: %d degrees (normalised)\n", vr_fname, rotation_normalised);
+      filtered_frame = AK_OOM(av_frame_alloc());
+    }
   }
 
   /*
