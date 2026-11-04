@@ -78,7 +78,7 @@ anukrta [OPTIONS...] -- [PATH]...
   - `-vvv | --verbose=3`: Verbose messages.
   - `-vvvv | --verbose=4`: Trace level messages.
 - `--dry-run` : Do not process any files found, just print them.
-- `--av-log-level=str` : Set logging level for libAV
+- `--av-log-level=str` : Set logging level for libAV.
   - Accepted values: `[auto, quiet, panic, fatal, error,warning, info, verbose, debug, trace]`.
   - Default value is `auto` which matches our own internal logging level.
 
