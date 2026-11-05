@@ -72,7 +72,7 @@ static inline int ak_lav_resolve_log_level (AK_LAV_LOG_LEVEL_ENUM level, u32 ver
   };
 
   /* Legacy mapping: the libav level implied by the application verbosity. */
-  static const int auto_map[] = {AV_LOG_QUIET, AV_LOG_ERROR, AV_LOG_INFO, AV_LOG_VERBOSE, AV_LOG_DEBUG};
+  static const int auto_map[] = {AV_LOG_QUIET, AV_LOG_ERROR, AV_LOG_WARNING, AV_LOG_INFO, AV_LOG_VERBOSE};
 
   if (level == AK_LAV_LOG_AUTO) {
     u32 safe_lvl = (verbosity < AK_ARRAY_SIZE(auto_map)) ? verbosity : 0;
