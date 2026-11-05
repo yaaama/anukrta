@@ -72,7 +72,6 @@ anukrta [OPTIONS...] -- [PATH]...
   - `-v` is repeatable: `-vvv` is the same as `--verbose=3`.
   - `--verbose=N` sets an explicit level, where N is 0–4.
   - `--verbose=0` is the same as if you had not specified the argument at all (it will run in quiet mode).
-  - Currently verbosity settings affect `libav` logging too. We will decouple the two soon.
   - `-v | --verbose=1` Serious error messages.
   - `-vv | --verbose=2`: Warnings/informational messages.
   - `-vvv | --verbose=3`: Verbose messages.
