@@ -1063,8 +1063,10 @@ end:
   return ret;
 }
 
+/** * Cleanup function for `AVFrame*`. */
 AK_DEFINE_AUTO(avframe, AVFrame *, if (ak__obj) av_frame_free(ak__obj))
 
+/** Cleanup function for `filter_ctx` types */
 AK_DEFINE_AUTO(filterctx, filter_ctx, if (ak__obj->init) avfilter_graph_free(&ak__obj->filter_graph));
 
 static AK_ALWAYS_INLINE AK_NONNULL_ARG(1) void mark_segment_failed (ak_hash_entry *entries,
@@ -1112,20 +1114,25 @@ AK_STATUS ak_video_hash (ak_file *file,
 
   /*
    * DURATION VALIDATION
+   * We skip the video if:
+   *   - Duration is 0
+   *   - Duration is less than skip_duration in ak_config
+   *   - Duration in seconds is less than the number of segments we plan to hash
    */
   int64_t min_duration_us = ak_time_sec_microsec((double) config->skip_duration);
-  /* Return early if duration is 0 */
+  /* Check if duration is 0 */
   if (file->duration_us == 0) {
     log_info("[%s] SKIPPING: Video duration is zero (%" PRId64 ")", vr_fname, file->duration_us);
     return AK_SKIP_SHORT_DURATION;
   }
+  /* Check duration > minimum duration */
   if (file->duration_us <= min_duration_us) {
     log_info("[%s] SKIPPING: Duration (%.1f s) less than minimum threshold (%zu s)", vr_fname, duration_s,
              config->skip_duration);
     return AK_SKIP_SHORT_DURATION;
   }
 
-  /* Return early if duration (seconds) is lower than the number of targeted segments */
+  /* Check duration > # of segments */
   if (duration_s < target_segments) {
     log_info("[%s] SKIPPING: Video duration (%.1f s) too short for # of segments (%d)", vr_fname,
              duration_s, target_segments);

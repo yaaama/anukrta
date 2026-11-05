@@ -184,14 +184,13 @@ static void poison_hash_queue (int signo, void *userdata) {
   (void) signo;
   hashing_thread_ctx *tctx = userdata;
   /* Silence all libav output before quitting out of hashing
-   * NOTE: I don't think this is actually thread-safe so this may end up causing problems.
-   */
+   * NOTE: I don't think this is actually thread-safe so this may end up causing problems. */
   av_log_set_level(AV_LOG_QUIET);
   atomic_store(&tctx->pending_count, 0);
 }
 
 /** Check for whether we should initialise & display the progress bar. */
-static bool should_display_progress_bar (ak_config *config) {
+static inline bool should_display_progress_bar (ak_config *config) {
   return ak_flag_has(config->runtime_flags, AK_RUNTIME_FLAG_PROGRESS_BAR) && (config->verbosity == 0) &&
          (config->av_log_level == AK_LAV_LOG_AUTO || config->av_log_level == AK_LAV_LOG_QUIET);
 }
@@ -484,7 +483,7 @@ static int anukrta_driver (ak_config *config, ak_paths *paths, ak_signals_ctx *s
 
     /* Failed to hash a file */
     if (result == AK_IO_FAIL) {
-      log_error("Failed to hash %s", file->path);
+      log_debug("Failed to hash `%s`", file->path);
       continue;
     }
 
@@ -501,7 +500,7 @@ static int anukrta_driver (ak_config *config, ak_paths *paths, ak_signals_ctx *s
 
     /* File was loaded from cache */
     if (result == AK_STATUS_FILE_CACHED) {
-      log_trace("`%s` was loaded from cache.", ak_file_name(file));
+      log_trace("`%s` was loaded from cache (did not need to hash).", ak_file_name(file));
     }
 
     /* Add items to bk hash */
