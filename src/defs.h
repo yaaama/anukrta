@@ -73,7 +73,6 @@ typedef enum AK_STATUS : int32_t {
   AK_STATUS_FILE_PENDING, /**< File is pending processing. */
   AK_STATUS_FILE_CACHED,  /**< File is already in the database. */
   AK_SKIP_SHORT_DURATION, /**< Video file is too short to process. */
-  AK_SKIP_FRAME_BLACK,    /**< Frame is too dark to process. */
   AK_LIBAV_FAIL,          /**< Some error occured whilst using libav */
 } AK_STATUS;
 
