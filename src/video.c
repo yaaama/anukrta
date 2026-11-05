@@ -1069,12 +1069,6 @@ AK_DEFINE_AUTO(avframe, AVFrame *, if (ak__obj) av_frame_free(ak__obj))
 /** Cleanup function for `filter_ctx` types */
 AK_DEFINE_AUTO(filterctx, filter_ctx, if (ak__obj->init) avfilter_graph_free(&ak__obj->filter_graph));
 
-static AK_ALWAYS_INLINE AK_NONNULL_ARG(1) void mark_segment_failed (ak_hash_entry *entries,
-                                                                    ptrdiff_t index) {
-  entries[index].hash = 0;
-  entries[index].timestamp = 0;
-}
-
 /**
  * Open file with libav and hash frames.
  *
@@ -1345,9 +1339,9 @@ AK_STATUS ak_video_hash (ak_file *file,
     /* Skip error block */
     continue;
 
-  segment_failed: /* Failure to hash segment */
+  segment_failed: /* Failure to hash segment should invalidate the entire file. */
     {
-      mark_segment_failed(entries_out, i);
+      return AK_IO_FAIL;
     }
   }
 
