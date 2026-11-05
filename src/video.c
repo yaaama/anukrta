@@ -313,7 +313,7 @@ static AK_NONNULL_ALL int vreader_init (const char *f_path, ak_signals_ctx *sign
     } else {
       log_error("[%s] Failed to find best stream: %s", f_path, ak_err2str(vr->video_stream_idx));
     }
-    return errcode;
+    return AK_NO_VIDEO_STREAM;
   }
 
   /* Check for whether the codec was set by `av_find_best_stream()` */

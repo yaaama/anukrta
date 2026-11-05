@@ -69,6 +69,7 @@ typedef enum AK_STATUS : int32_t {
   AK_IO_FAIL,             /**< IO failure. */
   AK_NO_MEM,              /**< Out of memory/ could not allocate memory. */
   AK_NO_MEDIA_FOUND,      /**< No media files were found. */
+  AK_NO_VIDEO_STREAM,     /**< No video stream. */
   AK_STATUS_FILE_PENDING, /**< File is pending processing. */
   AK_STATUS_FILE_CACHED,  /**< File is already in the database. */
   AK_SKIP_SHORT_DURATION, /**< Video file is too short to process. */
