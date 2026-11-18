@@ -1063,7 +1063,7 @@ end:
   return ret;
 }
 
-/** * Cleanup function for `AVFrame*`. */
+/** Cleanup function for `AVFrame*`. */
 AK_DEFINE_AUTO(avframe, AVFrame *, if (ak__obj) av_frame_free(ak__obj))
 
 /** Cleanup function for `filter_ctx` types */
