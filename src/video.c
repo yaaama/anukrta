@@ -741,8 +741,8 @@ static inline AK_PURE bool is_color_matrix_applicable (enum AVPixelFormat const 
  * `deprecated pixel format used, make sure you did set range correctly`
  */
 static inline void standardise_pixel_format (const AVFrame *src,
-                                             enum AVPixelFormat *restrict out_fmt,
-                                             int *restrict out_range) {
+                                             enum AVPixelFormat *out_fmt,
+                                             int *out_range) {
   *out_fmt = src->format;
   *out_range = (src->color_range == AVCOL_RANGE_JPEG) ? 1 : 0;
 
