@@ -1,5 +1,5 @@
-#ifndef UI_H_
-#define UI_H_
+#ifndef AK_UI_H_
+#define AK_UI_H_
 #include <stdatomic.h>
 #include <stddef.h>
 #include <time.h>
@@ -65,4 +65,4 @@ int ak_ui_progress_start(ak_ui_ctx *ctx,
  */
 void ak_ui_progress_stop(ak_ui_ctx *ctx);
 
-#endif  // UI_H_
+#endif  // AK_UI_H_
