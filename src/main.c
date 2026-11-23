@@ -190,12 +190,6 @@ static void poison_hash_queue (int signo, void *userdata) {
   atomic_store(&tctx->pending_count, 0);
 }
 
-/** Check for whether we should initialise & display the progress bar. */
-static inline bool should_display_progress_bar (ak_config *config) {
-  return ak_flag_has(config->runtime_flags, AK_RUNTIME_FLAG_PROGRESS_BAR) && (config->verbosity == 0) &&
-         (config->av_log_level == AK_LAV_LOG_AUTO || config->av_log_level == AK_LAV_LOG_QUIET);
-}
-
 /**
  * Spawn and manage worker threads to hash pending files.
  *
@@ -230,7 +224,7 @@ static int execute_hash_worker_threads (ak_config *config, hashing_thread_ctx *a
   ak_ui_ctx ui = {0};
   const char progress_label_str[] = "HASHING\0";
 
-  bool display_progress = should_display_progress_bar(config);
+  bool display_progress = ak_ui_should_display_progress_bar(config);
   if (!display_progress) {
     log_info("Not displaying progress bar for this run.");
   } else {
