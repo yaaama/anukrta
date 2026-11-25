@@ -114,11 +114,6 @@ warning_flags = cc.get_supported_arguments(
 dev_flags = cc.get_supported_arguments(
     '-g3',
     '-march=native',
-    '-Wsuggest-attribute=const',
-    '-Wsuggest-attribute=format',
-    '-Wsuggest-attribute=malloc',
-    '-Wsuggest-attribute=noreturn',
-    '-Wsuggest-attribute=pure',
     '-Wsuggest-final-types',
     '-Wuse-after-free=3',
     '-fstrict-overflow',
