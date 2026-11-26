@@ -44,10 +44,19 @@ Test (FileUtilities, every_advertised_extension_is_accepted) {
 #undef X
 }
 
+Test (FileUtilities, supported_extensions) {
+  cr_assert(ak_explore_ext_supported(".mp4"));
+  cr_assert(ak_explore_ext_supported("webvideo.webm"));
+  cr_assert(ak_explore_ext_supported("webvideo.WEBM"));
+  cr_assert(ak_explore_ext_supported("webvideo.mpeg"));
+  cr_assert(ak_explore_ext_supported("/dir/.mp4"));
+  cr_assert(ak_explore_ext_supported("/dir/.hidden.MP4"));
+  cr_assert(ak_explore_ext_supported("/dir/.hidden.mP4"));
+}
+
 Test (FileUtilities, unsupported_extensions_are_rejected) {
   cr_assert(!ak_explore_ext_supported("README"));
   cr_assert(!ak_explore_ext_supported("README.md"));
-  cr_assert(!ak_explore_ext_supported(".mp4"));
   cr_assert(!ak_explore_ext_supported("video."));
   cr_assert(!ak_explore_ext_supported("video.x"));
   cr_assert(!ak_explore_ext_supported("video.toolong"));

@@ -74,10 +74,11 @@ void ak_file_v_destroy (ak_file_v *v) {
 /* Check extension of filename */
 int ak_explore_ext_supported (const char *filename) {
   assert(filename);
+
   const char *dot = strrchr(filename, '.');
 
   /* Check for '.' */
-  if (!dot || dot == filename) {
+  if (!dot) {
     return 0;
   }
 
