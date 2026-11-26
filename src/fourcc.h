@@ -25,9 +25,6 @@
 #define AK_4CC_MAKE(a, b, c, d) \
   ((uint32_t) (a) | ((uint32_t) (b) << 8) | ((uint32_t) (c) << 16) | ((uint32_t) (d) << 24))
 
-#define AK_VID_EXT_MAX_LEN 4
-#define AK_VID_EXT_MIN_LEN 2
-
 #define AK_VIDEO_EXT_TABLE                    \
   X(3G2, '3', 'g', '2', ' ', "3g2", "3G2")    \
   X(3GP, '3', 'g', 'p', ' ', "3gp", "3GP")    \
