@@ -365,7 +365,7 @@ void ak_explore_scan_paths (ak_config *config, ak_paths *paths, ak_file_v *files
 
   if (scan_curr_dir_only) {
     char *resolved AK_AUTO(free) = NULL;
-    resolved = realpath(".", NULL);
+    resolved = ak_path_resolve(".");
     if (ak_unlikely(!resolved)) {
       // NOLINTNEXTLINE (concurrency-mt-unsafe)
       AK_DIE("Could not resolve current path???");
@@ -387,7 +387,7 @@ void ak_explore_scan_paths (ak_config *config, ak_paths *paths, ak_file_v *files
   /* Resolve all paths before the path cleanup */
   for (size_t i = 0; i < kv_size(*paths); i++) {
     char *path = kv_A(*paths, i);
-    char *resolved = realpath(kv_A(*paths, i), NULL);
+    char *resolved = ak_path_resolve(path);
 
     if (!resolved) {
       log_warn("Could not resolve path '%s'", path);
