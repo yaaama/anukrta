@@ -115,6 +115,7 @@ dev_flags = cc.get_supported_arguments(
     '-g3',
     '-march=native',
     '-Wsuggest-final-types',
+    '-Wignored-qualifiers',
     '-Wuse-after-free=3',
     '-fstrict-overflow',
     '-fstrict-aliasing',
