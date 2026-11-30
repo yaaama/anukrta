@@ -42,7 +42,7 @@ AK_DEFINE_AUTO(ak_paths_alloced, ak_paths, cleanup_alloced_paths(ak__obj))
  * e.g. a="Hello" , b="Hi"
  * (H - H) = 0
  * (e - i) --> (101 - 105) = -4 => 'b' is lexicographically before 'a'  */
-static AK_ALWAYS_INLINE int anu_cmp_str_lexicographic (const void *restrict a, const void *restrict b) {
+static int ak_cmp_str_lexicographic (const void *restrict a, const void *restrict b) {
   return strcmp(*(const char *const *) a, *(const char *const *) b);
 }
 
@@ -418,7 +418,7 @@ void ak_explore_scan_paths (ak_config *config, ak_paths *paths, ak_file_v *files
 
   /* Sort paths lexicographically:
    * So "/a/b" will be sorted before "/a/b/c" */
-  qsort((void *) real_paths.items, valid_paths, sizeof(char *), anu_cmp_str_lexicographic);
+  qsort((void *) real_paths.items, valid_paths, sizeof(char *), ak_cmp_str_lexicographic);
 
   size_t unique_path_idx = 1;
 
