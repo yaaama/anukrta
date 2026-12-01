@@ -383,8 +383,14 @@ static int anukrta_driver (ak_config *config, ak_paths *paths, ak_signals_ctx *s
   /* Setup sqlite3 for use if caching is enabled */
   if (cache_enabled) {
     log_debug("Initialising SQLite3 library and opening database");
-    cache_init_once();
-    cache_ctx = cache_open_db("cache.db");
+
+    /* If we fail initialising sqlite3... */
+    if (cache_init_once() != 0) {
+      cache_enabled = false;
+      config->runtime_flags &= ~AK_RUNTIME_FLAG_CACHE;
+    } else {
+      cache_ctx = cache_open_db("cache.db");
+    }
   }
 
   /* If caching is enabled:

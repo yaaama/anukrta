@@ -17,12 +17,12 @@ typedef struct ak_cache_ctx {
   sqlite3_stmt *stmt_get_hashes;
 } ak_cache_ctx;
 
-int cache_init_once(void);
+int cache_init_once(void) AK_NO_DISCARD;
 /**
  * Completely shutdown and deallocate all of SQLite resources.
  */
 void cache_shutdown(void);
-ak_cache_ctx *cache_open_db(const char *db_path);
+ak_cache_ctx *cache_open_db(const char *db_path) AK_NO_DISCARD AK_RET_NONNULL;
 int cache_close_db(ak_cache_ctx *ctx);
 int cache_ctx_destroy(ak_cache_ctx **ctx);
 

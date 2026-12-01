@@ -21,8 +21,6 @@
 #include "kvec.h"
 #include "util.h"
 
-#define CLI_NAME "anukrta"
-
 #define AK_MAX_VERBOSITY 4
 #define HELP_OPT_WIDTH 30
 
@@ -286,7 +284,7 @@ static int parse_i64_arg (const ak_cli_opt_def *def,
   def_display(invoked, sizeof(invoked), def);
 
   if (!arg_str) {
-    fprintf(stderr, "[%s] Error: %s requires an argument.\n", CLI_NAME, invoked);
+    fprintf(stderr, "[%s] Error: %s requires an argument.\n", AK_CLI_NAME_STR, invoked);
     return -1;
   }
 
@@ -295,24 +293,25 @@ static int parse_i64_arg (const ak_cli_opt_def *def,
   signed long long val = strtoll(arg_str, &endptr, 10);
 
   if (endptr == arg_str) {
-    fprintf(stderr, "[%s] Error: %s requires a valid integer, got '%s'.\n", CLI_NAME, invoked, arg_str);
+    fprintf(stderr, "[%s] Error: %s requires a valid integer, got '%s'.\n", AK_CLI_NAME_STR, invoked,
+            arg_str);
     return -1;
   }
 
   /* Some junk followed the number... */
   if (*endptr != '\0') {
-    fprintf(stderr, "[%s] Error: %s got unexpected trailing characters '%s' in '%s'.\n", CLI_NAME, invoked,
-            endptr, arg_str);
+    fprintf(stderr, "[%s] Error: %s got unexpected trailing characters '%s' in '%s'.\n", AK_CLI_NAME_STR,
+            invoked, endptr, arg_str);
     return -1;
   }
 
   if (errno == ERANGE || val < min || val > max) {
     const bool too_small = (val < min) || (errno == ERANGE && val == LLONG_MIN);
     if (too_small) {
-      fprintf(stderr, "[%s] Error: %s value '%s' is too small; must be >= %" PRId64 ".\n", CLI_NAME,
+      fprintf(stderr, "[%s] Error: %s value '%s' is too small; must be >= %" PRId64 ".\n", AK_CLI_NAME_STR,
               invoked, arg_str, min);
     } else {
-      fprintf(stderr, "[%s] Error: %s value '%s' is too large; must be <= %" PRId64 ".\n", CLI_NAME,
+      fprintf(stderr, "[%s] Error: %s value '%s' is too large; must be <= %" PRId64 ".\n", AK_CLI_NAME_STR,
               invoked, arg_str, max);
     }
     return -1;
@@ -331,7 +330,7 @@ static int parse_u64_arg (const ak_cli_opt_def *def, const char *arg_str, u64 mi
   def_display(invoked, sizeof(invoked), def);
 
   if (!arg_str) {
-    fprintf(stderr, "[%s] Error: %s requires an argument.\n", CLI_NAME, invoked);
+    fprintf(stderr, "[%s] Error: %s requires an argument.\n", AK_CLI_NAME_STR, invoked);
     return -1;
   }
 
@@ -343,7 +342,7 @@ static int parse_u64_arg (const ak_cli_opt_def *def, const char *arg_str, u64 mi
 
   /* Prevent negatives from being parsed */
   if (*p == '-') {
-    fprintf(stderr, "[%s] Error: %s cannot be negative.\n", CLI_NAME, invoked);
+    fprintf(stderr, "[%s] Error: %s cannot be negative.\n", AK_CLI_NAME_STR, invoked);
     return -1;
   }
 
@@ -353,23 +352,23 @@ static int parse_u64_arg (const ak_cli_opt_def *def, const char *arg_str, u64 mi
   const unsigned long long val = strtoull(arg_str, &endptr, 10);
 
   if (endptr == arg_str) {
-    fprintf(stderr, "[%s] Error: %s requires a valid positive integer, got '%s'.\n", CLI_NAME, invoked,
-            arg_str);
+    fprintf(stderr, "[%s] Error: %s requires a valid positive integer, got '%s'.\n", AK_CLI_NAME_STR,
+            invoked, arg_str);
     return -1;
   }
 
   if (*endptr != '\0') {
-    fprintf(stderr, "[%s] Error: %s got unexpected trailing characters '%s' in '%s'.\n", CLI_NAME, invoked,
-            endptr, arg_str);
+    fprintf(stderr, "[%s] Error: %s got unexpected trailing characters '%s' in '%s'.\n", AK_CLI_NAME_STR,
+            invoked, endptr, arg_str);
     return -1;
   }
 
   if (errno == ERANGE || val < min || val > max) {
     if (val < min) {
-      fprintf(stderr, "[%s] Error: %s value '%s' is too small; must be >= %" PRIu64 ".\n", CLI_NAME,
+      fprintf(stderr, "[%s] Error: %s value '%s' is too small; must be >= %" PRIu64 ".\n", AK_CLI_NAME_STR,
               invoked, arg_str, min);
     } else {
-      fprintf(stderr, "[%s] Error: %s value '%s' is too large; must be <= %" PRIu64 ".\n", CLI_NAME,
+      fprintf(stderr, "[%s] Error: %s value '%s' is too large; must be <= %" PRIu64 ".\n", AK_CLI_NAME_STR,
               invoked, arg_str, max);
     }
     return -1;
@@ -418,7 +417,7 @@ static int parse_bool_arg (const ak_cli_opt_def *def, const char *arg_str) {
   char invoked[64];
   def_display(invoked, sizeof invoked, def);
   fprintf(stderr, "[%s] Error: %s expects a boolean (yes/no, true/false, on/off, 1/0), got '%s'.\n",
-          CLI_NAME, invoked, arg_str);
+          AK_CLI_NAME_STR, invoked, arg_str);
   return -1;
 }
 
@@ -575,9 +574,9 @@ static void print_option_help (FILE *out, const ak_cli_opt_def *def) {
 
 static void print_help (FILE *out) {
   static const char *example =
-      CLI_NAME " --cache=no --verbose --segments=5 -- /dir/one/ /dir/two/ videoFile.mp4";
+      AK_CLI_NAME_STR " --cache=no --verbose --segments=5 -- /dir/one/ /dir/two/ videoFile.mp4";
 
-  fprintf(out, "\nUsage: " CLI_NAME " [OPTIONS...] -- [PATH]...\n");
+  fprintf(out, "\nUsage: " AK_CLI_NAME_STR " [OPTIONS...] -- [PATH]...\n");
 
   for (size_t i = 0; i < CLI_DEF_COUNT; i++) {
     const ak_cli_opt_def *def = &cli_opt_defs[i];
@@ -603,8 +602,8 @@ static const char *const AK_LAV_LOG_LEVEL_STRV[] = {
 };
 
 /* The name table and the enum must stay in sync */
-static_assert(AK_ARRAY_SIZE(AK_LAV_LOG_LEVEL_STRV) == AK_LAV_LOG_LEVEL_END,
-              "One name for each libAV log level");
+AK_STATIC_ASSERT(AK_ARRAY_SIZE(AK_LAV_LOG_LEVEL_STRV) == AK_LAV_LOG_LEVEL_END,
+                 "One name for each libAV log level");
 
 /**
  * Returns the canonical name of a libav log level.
@@ -640,7 +639,7 @@ static int av_log_level_opt (AK_LAV_LOG_LEVEL_ENUM *out, const ak_cli_opt_def *d
   fprintf(stderr,
           "[%s] Error: %s expects one of [auto, quiet, panic, fatal, error, warning, info, verbose, debug, "
           "trace], got '%s'.\n",
-          CLI_NAME, invoked, arg);
+          AK_CLI_NAME_STR, invoked, arg);
   return -1;
 }
 
@@ -720,11 +719,7 @@ static int bool_flag (flags32 *field,
     enable = (parsed != 0);
   }
 
-  if (enable) {
-    *field |= mask;
-  } else {
-    *field &= ~mask;
-  }
+  AK_SET_FLAG_IF(*field, mask, enable);
   return 0;
 }
 
@@ -749,12 +744,13 @@ static void resolve_threads (ak_config *config, size_t threads, bool threads_exp
 
   /* If threads is specified but exceeds the number of available cores */
   if (count > available) {
-    fprintf(stderr, "%s: Capping --threads=%zu to the %zu available cores.\n", CLI_NAME, count, available);
+    fprintf(stderr, "%s: Capping --threads=%zu to the %zu available cores.\n", AK_CLI_NAME_STR, count,
+            available);
     count = available;
   }
   if (count == 0) {
     count = available;
-    fprintf(stderr, "%s: Using all %zu available cores. \n", CLI_NAME, available);
+    fprintf(stderr, "%s: Using all %zu available cores. \n", AK_CLI_NAME_STR, available);
   }
 
   if (count > UINT8_MAX) {
@@ -780,7 +776,7 @@ static int report_format_opt (flags32 *rep_flags, const ak_cli_opt_def *def, con
 
   char invoked[64];
   def_display(invoked, sizeof(invoked), def);
-  fprintf(stderr, "[%s] Error: %s expects one of [json, text], got '%s'.\n", CLI_NAME, invoked, arg);
+  fprintf(stderr, "[%s] Error: %s expects one of [json, text], got '%s'.\n", AK_CLI_NAME_STR, invoked, arg);
   return -1;
 }
 
@@ -828,10 +824,10 @@ ak_cli_action ak_cli_parse (int argc, char **argv, ak_config *config, ak_paths *
     const ak_cli_opt_def *def = find_def(opt);
 
     if (def == NULL) {
-      AK_PANIC(CLI_NAME ": getopt returned an unknown option id");
+      AK_PANIC(AK_CLI_NAME_STR ": getopt returned an unknown option id");
     }
     if (def->name == NULL) {
-      AK_PANIC(CLI_NAME ": this option doesn't have a name");
+      AK_PANIC(AK_CLI_NAME_STR ": this option doesn't have a name");
     }
 
     /* Reject abbreviations */
@@ -906,7 +902,7 @@ ak_cli_action ak_cli_parse (int argc, char **argv, ak_config *config, ak_paths *
 
       /* Default case should be unreachable. */
       default:
-        AK_UNREACHABLE(CLI_NAME ": unknown option id");
+        AK_UNREACHABLE(AK_CLI_NAME_STR ": unknown option id");
         break;
     }
     if (rc != 0) {

@@ -59,8 +59,8 @@ char *get_human_sizing_iec (u64 n_bytes, char *buf, usize buf_size) {
   int unit_index = 0;
 
   /* >> 10 is equivalent to dividing by 1024 */
-  while ((bytes >= 1024.0) && (unit_index < (UNITS_IEC_COUNT - 1))) {
-    bytes /= 1024.0; /* Equivalent to: bytes / 1024 */
+  while ((bytes >= (double) KIBIBYTE(1)) && (unit_index < (UNITS_IEC_COUNT - 1))) {
+    bytes /= (double) KIBIBYTE(1); /* Equivalent to: bytes / 1024 */
     ++unit_index;
   }
   AK_MAYBE_UNUSED int c;
@@ -187,11 +187,8 @@ static void elect_best_file (u64_vec *group, ak_file_v *files, ak_config *config
     }
   }
 
-  /* TODO: Extract swapping logic and place elsewhere */
   if (best_index) {
-    u64 temp = kv_A(*group, 0);
-    kv_A(*group, 0) = kv_A(*group, best_index);
-    kv_A(*group, best_index) = temp;
+    SWAP_TWO(kv_A(*group, 0), kv_A(*group, best_index));
   }
 }
 

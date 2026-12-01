@@ -105,5 +105,5 @@ char *ak_path_resolve(const char *path) AK_NONNULL_ALL AK_MALLOC AK_NO_DISCARD;
 
 const char *ak_path_basename(const char *path) AK_NONNULL_ALL AK_NO_DISCARD AK_PURE;
 
-char *ak_path_basename_stem(const char *path) AK_NONNULL_ALL AK_MALLOC AK_NO_DISCARD;
+char *ak_path_basename_stem(const char *path) AK_NONNULL_ALL AK_MALLOC AK_NO_DISCARD AK_RET_NONNULL;
 #endif  // AK_EXPLORE_H
