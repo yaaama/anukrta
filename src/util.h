@@ -716,10 +716,6 @@ static AK_ALWAYS_INLINE AK_CONST unsigned int hamming_distance (const uint64_t a
 #endif
 }
 
-void ak_matrix_fprint_float(FILE *fp, const float *matrix, int rows, int cols);
-
-void ak_io_fprint_indent(FILE *fp, int spaces, int depth);
-
 /**
  * Convert ASCII character to lower case.
  */
