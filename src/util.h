@@ -42,43 +42,13 @@
 #endif
 
 /**
- * @name Compilation warning controls
- * Compiler warnings control macros
+ * @name Compiler Pragma Macros
  * @{
  */
 
 #define AK_PRAGMA(x) _Pragma(#x)
 
-/* Base state controls */
-#define AK_WARNING_PUSH AK_PRAGMA(GCC diagnostic push)
-#define AK_WARNING_POP AK_PRAGMA(GCC diagnostic pop)
-#define AK_WARNING_IGNORE(warning_flag) AK_PRAGMA(GCC diagnostic ignored warning_flag)
-
-/* Specific Warning Disablers */
-#define AK_DISABLE_WARNING_UNUSED_VARIABLE AK_WARNING_IGNORE("-Wunused-variable")
-#define AK_DISABLE_WARNING_UNUSED_PARAMETER AK_WARNING_IGNORE("-Wunused-parameter")
-#define AK_DISABLE_WARNING_UNUSED_FUNCTION AK_WARNING_IGNORE("-Wunused-function")
-#define AK_DISABLE_WARNING_UNUSED_CONST_VAR AK_WARNING_IGNORE("-Wunused-const-variable")
-
-/* Safely combine multiple ignores without pushing to the stack multiple times */
-#define AK_DISABLE_WARNING_UNUSED_ALL \
-  AK_DISABLE_WARNING_UNUSED_CONST_VAR \
-  AK_DISABLE_WARNING_UNUSED_FUNCTION  \
-  AK_DISABLE_WARNING_UNUSED_PARAMETER \
-  AK_DISABLE_WARNING_UNUSED_VARIABLE
-
-#define AK_DISABLE_WARNING_SIGN_COMPARE AK_WARNING_IGNORE("-Wsign-compare")
-#define AK_DISABLE_WARNING_SHADOW AK_WARNING_IGNORE("-Wshadow")
-#define AK_DISABLE_WARNING_CONVERSION AK_WARNING_IGNORE("-Wconversion")
-#define AK_DISABLE_WARNING_STRICT_ALIASING AK_WARNING_IGNORE("-Wstrict-aliasing")
-#define AK_DISABLE_WARNING_FALLTHROUGH AK_WARNING_IGNORE("-Wimplicit-fallthrough")
-#define AK_DISABLE_WARNING_PADDED AK_WARNING_IGNORE("-Wpadded")
-#define AK_DISABLE_WARNING_CAST_ALIGN AK_WARNING_IGNORE("-Wcast-align")
-#define AK_DISABLE_WARNING_CAST_QUAL AK_WARNING_IGNORE("-Wcast-qual")
-#define AK_DISABLE_WARNING_CAST_FUNCTION_TYPE AK_WARNING_IGNORE("-Wcast-function-type") /* GCC */
-#define AK_DISABLE_WARNING_USELESS_CAST AK_WARNING_IGNORE("-Wuseless-cast")             /* GCC */
-
-/** @} */  // END COMPILER WARNING CONTROLS
+/** @} */  // END Compiler Pragma Macros
 
 /**
  * @name Function/Variable Attributes
@@ -104,127 +74,6 @@
 #  define AK_MAYBE_UNUSED __attribute__((unused))
 #else
 #  define AK_MAYBE_UNUSED
-#endif
-
-/**
- * @def AK_FLAG_ENUM
- * Tells the compiler and debugger that this enum represents bitwise flags.
- *
- * Normally, if you perform a bitwise OR on two enum values, the compiler might
- * warn that the resulting integer is not a valid predefined value of that enum.
- * This attribute suppresses those warnings and allows debuggers (like LLDB/GDB)
- * to print the value cleanly as a combination of flags (e.g., `READ | WRITE`)
- * instead of a raw integer (e.g., `3`).
- *
- * @par Example Usage:
- * @code
- * enum AK_FLAG_ENUM FilePermissions {
- *     PERM_NONE  = 0,
- *     PERM_READ  = 1 << 0,
- *     PERM_WRITE = 1 << 1,
- *     PERM_EXEC  = 1 << 2,
- *     PERM_ALL   = PERM_READ | PERM_WRITE | PERM_EXEC
- * };
- *
- * // The compiler knows this is perfectly legal:
- * enum FilePermissions my_perms = PERM_READ | PERM_WRITE;
- * @endcode
- */
-#if __has_attribute(flag_enum)
-#  define AK_FLAG_ENUM __attribute__((flag_enum))
-#else
-#  define AK_FLAG_ENUM
-#endif
-
-/**
- * @def AK_PREF_TYPE
- * @brief Specifies the intended original type of a variable or bit-field for tooling.
- *
- * When packing structs to save memory, it is common to store an `enum` inside a
- * smaller integer type (like `uint8_t`) or a bit-field. However, doing this loses
- * the type information, meaning debuggers will just show a raw number instead of
- * the enum name. This attribute restores that context.
- *
- * @param x The original type (e.g., the enum type) that this variable represents.
- *
- * @par Example Usage:
- * @code
- * enum ConnectionState {
- *     STATE_DISCONNECTED,
- *     STATE_CONNECTING,
- *     STATE_CONNECTED
- * };
- *
- * struct NetworkSocket {
- *     // We use a 4-bit field to save space, but we tell the compiler/debugger
- *     // to treat this value as an 'enum ConnectionState' when inspecting it.
- *     unsigned int state AK_PREF_TYPE(enum ConnectionState) : 4;
- *
- *     // Similarly, for fixed-width integers:
- *     uint8_t prev_state AK_PREF_TYPE(enum ConnectionState);
- * };
- * @endcode
- */
-#if __has_attribute(preferred_type)
-#  define AK_PREF_TYPE(x) __attribute__((preferred_type(x)))
-#else
-#  define AK_PREF_TYPE(x)
-#endif
-
-/**
- * @def AK_SIZED_BY
- * @brief Associates a pointer or flexible array member with its byte-size field.
- *
- * @param x The name of the struct member that holds the size in bytes.
- *
- * @par Example Usage:
- * @code
- * struct StringView {
- *     size_t length;
- *     const char* text AK_SIZED_BY(length);
- * };
- *
- * // Usage within a function:
- * void process_buffer(void* data AK_SIZED_BY(buffer_size), size_t buffer_size) {
- *    // SAFE because it is within bounds
- *    for (size_t i = 0; i < buffer_size; i++) {
- *        uint8_t byte = ((uint8_t*)data)[i];
- *    }
- *
- *    // TRAP / WARNING: The compiler knows this is an out-of-bounds
- *    uint8_t bad_byte = ((uint8_t*)data)[buffer_size + 1];
- * }
- * @endcode
- */
-#if __has_attribute(sized_by)
-#  define AK_SIZED_BY(x) __attribute__((sized_by(x)))
-#else
-#  define AK_SIZED_BY(x)
-#endif
-
-/**
- * @def AK_COUNTED_BY
- * @brief Associates a pointer or flexible array member with its element count.
- *
- * @param x The name of the struct member that holds the element count.
- *
- * @par Example Usage:
- * @code
- * struct EmployeeDirectory {
- *     int num_employees;
- *     struct Employee* employees AK_COUNTED_BY(num_employees);
- * };
- *
- * // Usage inside of a function:
- * void sort_items(int* array AK_COUNTED_BY(count), size_t count) {
- *    // The compiler knows 'array' has exactly 'count' elements.
- * }
- * @endcode
- */
-#if __has_attribute(counted_by)
-#  define AK_COUNTED_BY(x) __attribute__((counted_by(x)))
-#else
-#  define AK_COUNTED_BY(x)
 #endif
 
 /**
@@ -267,27 +116,6 @@
 #  define AK_NEVER_INLINE __attribute__((noinline))
 #else
 #  define AK_NEVER_INLINE
-#endif
-
-/**
- * @def AK_FLATTEN
- * Forces the compiler to inline every function called WITHIN this function.
- *
- * Useful for performance-critical wrapper functions where you want to eliminate
- * all function call overhead inside the body of this specific function.
- *
- * @par Example Usage:
- * @code
- * void execute_tight_loop(void) AK_FLATTEN {
- *    step_one(); // Will be inlined
- *    step_two(); // Will be inlined
- * }
- * @endcode
- */
-#if __has_attribute(flatten)
-#  define AK_FLATTEN __attribute__((flatten))
-#else
-#  define AK_FLATTEN
 #endif
 
 /**
@@ -482,43 +310,6 @@
 #  define AK_ALLOC_SZ(...)
 #endif
 
-/* NOTE: 2 arg attribute `malloc(func,i)` is only supported by gcc, not clang */
-#if defined(__GNUC__) && (__GNUC__ >= 11)
-
-/**
- * @def AK_DEALLOCATOR
- * Associates an allocation function with its specific deallocation function.
- *
- * This extended version of the malloc attribute tells the compiler's static
- * analyzer exactly how the allocated memory should be freed. This allows the
- * compiler to detect memory leaks, use-after-free bugs, and mismatched
- * allocator/deallocator pairs (e.g., allocating with `custom_malloc` but
- * accidentally freeing with the standard `free()`).
- *
- * @param deallocator The name of the function used to free the returned pointer.
- * @param ptr_index   The 1-based index of the argument in the deallocator
- *                   function that receives the pointer to be freed.
- *
- * @par Example Usage:
- * @code
- * // Forward declaration of the deallocator is required first
- * void custom_free(void* ptr);
- *
- * // Tell the compiler that custom_malloc pairs with custom_free,
- * // and the pointer is passed as the 1st argument to custom_free.
- * AK_DEALLOCATOR(custom_free, 1) void* custom_malloc(size_t size);
- *
- * void test_function() {
- *    void* ptr = custom_malloc(128);
- *    free(ptr); // Compiler warning: 'ptr' should have been freed with 'custom_free'
- * }              // Compiler warning if not freed at all: memory leak detected
- * @endcode
- */
-#  define AK_DEALLOCATOR(dealloc, idx) __attribute__((malloc(dealloc, idx)))
-#else
-#  define AK_DEALLOCATOR(dealloc, idx)
-#endif
-
 /**
  * @def AK_PRINTF
  * Enables printf-style format string type checking by the compiler.
@@ -690,7 +481,6 @@ static AK_ALWAYS_INLINE AK_PURE bool ak_is_power_of_two (unsigned int x) {
 #define AK_FLAG_SUBSET(mask, flags) (((mask) & (flags)) == (flags))
 
 /**
- * @def ak_flag_has
  * Test whether flag is 1 in mask.
  */
 static AK_ALWAYS_INLINE AK_CONST bool ak_flag_has (uint64_t mask, uint64_t flag) {
@@ -772,65 +562,6 @@ static AK_ALWAYS_INLINE AK_CONST bool ak_flag_has (uint64_t mask, uint64_t flag)
 #  define ak_likely(x) (x)
 #  define ak_unlikely(x) (x)
 #endif
-
-/* clang-format off */
-#define CASE_F_1(X) case X:
-#define CASE_F_2(X, ...) case X: CASE_F_1(__VA_ARGS__)
-#define CASE_F_3(X, ...) case X: CASE_F_2(__VA_ARGS__)
-#define CASE_F_4(X, ...) case X: CASE_F_3(__VA_ARGS__)
-#define CASE_F_5(X, ...) case X: CASE_F_4(__VA_ARGS__)
-#define CASE_F_6(X, ...) case X: CASE_F_5(__VA_ARGS__)
-#define CASE_F_7(X, ...) case X: CASE_F_6(__VA_ARGS__)
-#define CASE_F_8(X, ...) case X: CASE_F_7(__VA_ARGS__)
-#define CASE_F_9(X, ...) case X: CASE_F_8(__VA_ARGS__)
-#define CASE_F_10(X, ...) case X: CASE_F_9(__VA_ARGS__)
-#define CASE_F_11(X, ...) case X: CASE_F_10(__VA_ARGS__)
-#define CASE_F_12(X, ...) case X: CASE_F_11(__VA_ARGS__)
-#define CASE_F_13(X, ...) case X: CASE_F_12(__VA_ARGS__)
-#define CASE_F_14(X, ...) case X: CASE_F_13(__VA_ARGS__)
-#define CASE_F_15(X, ...) case X: CASE_F_14(__VA_ARGS__)
-#define CASE_F_16(X, ...) case X: CASE_F_15(__VA_ARGS__)
-#define CASE_F_17(X, ...) case X: CASE_F_16(__VA_ARGS__)
-#define CASE_F_18(X, ...) case X: CASE_F_17(__VA_ARGS__)
-#define CASE_F_19(X, ...) case X: CASE_F_18(__VA_ARGS__)
-#define CASE_F_20(X, ...) case X: CASE_F_19(__VA_ARGS__)
-#define CASE_F_21(X, ...) case X: CASE_F_20(__VA_ARGS__)
-#define CASE_F_22(X, ...) case X: CASE_F_21(__VA_ARGS__)
-/* clang-format on */
-
-#define GET_CASE_F(_1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, \
-                   _20, _21, _22, NAME, ...)                                                             \
-  NAME
-
-#define FOR_EACH_MAKE_CASE(...)                                                                        \
-  GET_CASE_F(__VA_ARGS__, CASE_F_22, CASE_F_21, CASE_F_20, CASE_F_19, CASE_F_18, CASE_F_17, CASE_F_16, \
-             CASE_F_15, CASE_F_14, CASE_F_13, CASE_F_12, CASE_F_11, CASE_F_10, CASE_F_9, CASE_F_8,     \
-             CASE_F_7, CASE_F_6, CASE_F_5, CASE_F_4, CASE_F_3, CASE_F_2, CASE_F_1)                     \
-  (__VA_ARGS__)
-
-/**
- * @def IN_SET
- * Instead of writing `if (val == x || val == y || val == z || ...)`
- * Replace with `if (IN_SET (val, x, y, z, ...))`
- */
-#define IN_SET(x, first, ...)                                                                     \
-  ({                                                                                              \
-    bool _found = false;                                                                          \
-    /* If the build breaks in the line below, you need to extend the case macros.                 \
-       We use typeof(+x)  here to widen the type of x if it is a bit-field                        \
-       as this would otherwise be illegal. */                                                     \
-    static const typeof(+x) ak__assert_in_set[] AK_MAYBE_UNUSED = {first, __VA_ARGS__};           \
-    AK_STATIC_ASSERT(AK_ARRAY_SIZE(ak__assert_in_set) <= 22,                                      \
-                     "IN_SET() supports at most 22 values; extend the CASE_F_* macros for more"); \
-    switch (x) {                                                                                  \
-      FOR_EACH_MAKE_CASE(first, __VA_ARGS__)                                                      \
-      _found = true;                                                                              \
-      break;                                                                                      \
-      default:;                                                                                   \
-    }                                                                                             \
-    _found;                                                                                       \
-  })
-/** @} */  // Conditionals
 
 /**
  * @def STRLEN
