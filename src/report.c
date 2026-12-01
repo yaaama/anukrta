@@ -207,7 +207,7 @@ static void format_file_size (const ak_config *config, const ak_file *file, char
       AK_PANIC("Buffer sizing is too small! Update it to be bigger.");
     }
   } else {
-    sprintf(buf, "%" PRIu64, file->size);
+    snprintf(buf, buf_size, "%" PRIu64, file->size);
   }
 }
 
@@ -458,7 +458,7 @@ static void report_text (ak_config *config,
   for (usize i = 0; i < skipped_count; i++) {
     usize file_id = kv_A(report->skipped, i);
     /* const anu_file *file = &files->items[file_id]; */
-    i32 status = results[file_id];
+    AK_STATUS status = results[file_id];
     print_file_item(config, files, status, NULL, file_id, "  ");
     printf("        -> Reason: %s\n", get_skip_reason_string(status));
   }
