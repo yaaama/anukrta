@@ -90,12 +90,8 @@
  * }
  * @endcode
  */
-#ifdef AK_DEBUG
-#  if __has_attribute(always_inline)
-#    define AK_ALWAYS_INLINE inline __attribute__((always_inline))
-#  else
-#    define AK_ALWAYS_INLINE inline
-#  endif
+#if __has_attribute(always_inline)
+#  define AK_ALWAYS_INLINE inline __attribute__((always_inline))
 #else
 #  define AK_ALWAYS_INLINE inline
 #endif
