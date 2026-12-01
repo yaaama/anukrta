@@ -624,7 +624,7 @@ static const char *ak_libav_log_level_str (AK_LAV_LOG_LEVEL_ENUM level) {
  */
 static int av_log_level_opt (AK_LAV_LOG_LEVEL_ENUM *out, const ak_cli_opt_def *def, const char *arg) {
 
-  if (!arg | !out) {
+  if (!arg || !out) {
     return -1;
   }
 
