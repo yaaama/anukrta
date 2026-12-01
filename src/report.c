@@ -175,15 +175,13 @@ static void elect_best_file (u64_vec *group, ak_file_v *files, ak_config *config
   usize best_index = 0;
   u64 idx = kv_A(*group, 0);
   ak_file *best_file = &kv_A(*files, idx);
-  bool better = false;
 
   for (usize i = 1; i < group_count; i++) {
 
     usize curr_file_id = kv_A(*group, i);
     ak_file *candidate = &kv_A(*files, curr_file_id);
-    better = is_better_file(candidate, best_file, strat);
 
-    if (better) {
+    if (is_better_file(candidate, best_file, strat)) {
       best_index = i;
       best_file = candidate;
     }
