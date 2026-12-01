@@ -8,7 +8,7 @@
 /* Size of DCT matrix */
 #define AK_PHASH_INPUT_SIZE 32
 /* Number of pixels in input matrix */
-#define AK_PHASH_TOTAL_PIXELS 1024
+#define AK_PHASH_TOTAL_PIXELS (AK_PHASH_INPUT_SIZE * AK_PHASH_INPUT_SIZE)
 
-AK_HOT_FUNC AK_PURE uint64_t dct_hash(const uint8_t *restrict input_pixels) AK_NONNULL_ARG(1);
+AK_HOT_FUNC AK_PURE uint64_t dct_hash(const uint8_t *restrict input_pixels) AK_NONNULL_ALL;
 #endif  // AK_HASH_H
