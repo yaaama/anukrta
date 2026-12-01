@@ -183,8 +183,7 @@ static void poison_hash_queue (int signo, void *userdata) {
   (void) signo;
   hashing_thread_ctx *tctx = userdata;
   /* Silence all libav output before quitting out of hashing
-   * HACK: I don't think this is actually thread-safe so this may end up causing problems.
-   * Maybe we can just allow the output to print? */
+   * NOTE: Since ffmpeg v8.1 This is thread safe. */
   av_log_set_level(AV_LOG_QUIET);
   atomic_store(&tctx->pending_count, 0);
 }
