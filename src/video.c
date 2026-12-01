@@ -798,11 +798,9 @@ static int apply_crop (vreader *vr, AVFrame *frame, const int threshold_black, c
     return 0;
   }
 
-  if (c_left || c_top || c_right || c_bottom) {
-    log_debug("[%s] Cropping frame (%.3f s) from %dx%d, removing L:%zu T:%zu R:%zu B:%zu", vr->fname,
-              pts_to_seconds(frame_pts, stream->time_base), src->width, src->height, c_left, c_top, c_right,
-              c_bottom);
-  }
+  log_debug("[%s] Cropping frame (%.3f s) from %dx%d, removing L:%zu T:%zu R:%zu B:%zu", vr->fname,
+            pts_to_seconds(frame_pts, stream->time_base), src->width, src->height, c_left, c_top, c_right,
+            c_bottom);
 
   src->crop_left = c_left;
   src->crop_top = c_top;
