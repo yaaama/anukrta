@@ -24,35 +24,18 @@ main_file = 'src/main.c'
 
 core_sources = files(
     'src/cache.c',
-    'src/cache.h',
     'src/cli.c',
-    'src/cli.h',
     'src/config.c',
-    'src/config.h',
-    'src/defs.h',
     'src/explore.c',
-    'src/explore.h',
-    'src/fourcc.h',
     'src/hash.c',
-    'src/hash.h',
-    'src/mem.h',
-    'src/report.c',
-    'src/report.h',
-    'src/signals.c',
-    'src/signals.h',
-    'src/term.c',
-    'src/term.h',
-    'src/tree.c',
-    'src/tree.h',
-    'src/ui.c',
-    'src/ui.h',
-    'src/util.c',
-    'src/util.h',
-    'src/video.c',
-    'src/video.h',
-    'src/kvec.h',
     'src/log.c',
-    'src/log.h',
+    'src/report.c',
+    'src/signals.c',
+    'src/term.c',
+    'src/tree.c',
+    'src/ui.c',
+    'src/util.c',
+    'src/video.c',
 )
 
 # Criterion tests. `files()` with no args is a valid empty list.
@@ -195,7 +178,7 @@ ffmpeg_min_versions = {
 }
 ffmpeg_deps = []
 foreach m, ver : ffmpeg_min_versions
-    ffmpeg_deps += dependency(m, version: ver)
+    ffmpeg_deps += dependency(m, version: ver, include_type: 'system')
 endforeach
 
 thread_dep = dependency('threads')
@@ -278,30 +261,26 @@ endif
 # ============================================================
 if get_option('build_tests')
     criterion_dep = dependency('criterion', required: true)
-    if criterion_dep.found() and test_sources.length() > 0
-        test_cflags = cc.get_supported_arguments(
-            ['-w'],
-        )
-        nproc = run_command('nproc', check: false).stdout().strip()
-        if nproc == ''
-            nproc = '1'
-        endif
-        test_exe = executable(
-            'unit_tests',
-            test_sources,
-            dependencies: [anukrta_dep, criterion_dep],
-            c_args: test_cflags,
-            build_rpath: ffmpeg_rpath,
-        )
-        test(
-          'unit',
-          test_exe,
-          args: ['--tap=/dev/stdout', '-j' + nproc],
-          protocol: 'tap',
-          env: san_env,
-          timeout: 120,
-        )
+
+    nproc = run_command('nproc', check: false).stdout().strip()
+    if nproc == ''
+        nproc = '1'
     endif
+    test_exe = executable(
+        'unit_tests',
+        test_sources,
+        dependencies: [anukrta_dep, criterion_dep],
+        c_args: '-w',
+        build_rpath: ffmpeg_rpath,
+    )
+    test(
+      'unit',
+      test_exe,
+      args: ['--tap=/dev/stdout', '-j' + nproc],
+      protocol: 'tap',
+      env: san_env,
+      timeout: 120,
+    )
 endif
 
 summary(
