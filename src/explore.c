@@ -191,7 +191,7 @@ static AK_NONNULL_ALL int handle_path_pointing_to_file (char *path, ak_file_v *f
                   .dev = statb.st_dev,
                   .ino = statb.st_ino,
                   .size = (usize) statb.st_size,
-                  .path = strdup(path),
+                  .path = AK_OOM(strdup(path)),
                   .name_offset = (u32) (base_ptr - path)};
 
   kv_push(*files_out, file);
