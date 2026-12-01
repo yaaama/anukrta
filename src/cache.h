@@ -18,6 +18,10 @@ typedef struct ak_cache_ctx {
 } ak_cache_ctx;
 
 int cache_init_once(void);
+/**
+ * Completely shutdown and deallocate all of SQLite resources.
+ */
+void cache_shutdown(void);
 ak_cache_ctx *cache_open_db(const char *db_path);
 int cache_close_db(ak_cache_ctx *ctx);
 int cache_ctx_destroy(ak_cache_ctx **ctx);

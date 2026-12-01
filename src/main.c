@@ -29,7 +29,6 @@
 #include "mem.h"
 #include "report.h"
 #include "signals.h"
-#include "sqlite3.h"
 #include "term.h"
 #include "tree.h"
 #include "ui.h"
@@ -517,7 +516,7 @@ static int anukrta_driver (ak_config *config, ak_paths *paths, ak_signals_ctx *s
 
   /* Close the database */
   if (cache_enabled) {
-    sqlite3_shutdown();
+    cache_shutdown();
   }
 
   return 0;

@@ -163,6 +163,10 @@ int cache_init_once (void) {
   return 0;
 }
 
+void cache_shutdown (void) {
+  sqlite3_shutdown();
+}
+
 int cache_close_db (ak_cache_ctx *ctx) {
   cache_finalize_statements(ctx);
 
