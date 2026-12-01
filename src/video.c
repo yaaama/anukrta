@@ -1155,6 +1155,7 @@ AK_STATUS ak_video_hash (ak_file *file,
 
   /* Should we detect black bars in the video frame? */
   bool detect_bars = ak_flag_has(config->detect_flags, AK_DETECT_FLAG_BARS);
+  bool detect_rotation = ak_flag_has(config->detect_flags, AK_DETECT_FLAG_ROTATION);
 
   /* Filter context in case we need to run any filters on frames */
   filter_ctx fctx AK_AUTO(filterctx) = {0};
@@ -1164,7 +1165,7 @@ AK_STATUS ak_video_hash (ak_file *file,
    * Detect Rotation
    */
   int rotation_normalised = 0;
-  if (ak_flag_has(config->detect_flags, AK_DETECT_FLAG_ROTATION)) {
+  if (detect_rotation) {
     rotation_normalised = normalise_angle_360(get_video_stream_rotation(video_stream));
 
     if (rotation_normalised) {
@@ -1226,7 +1227,7 @@ AK_STATUS ak_video_hash (ak_file *file,
      * TODO: Instead of failing the segment when rotation fails,
      * just try to continue without using the rotation filter graph
      */
-    if (rotation_normalised) {
+    if (detect_rotation && rotation_normalised) {
 
       /* If filter context not initialised, lets initialise it now */
       if (!fctx.init) {
