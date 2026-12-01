@@ -98,8 +98,8 @@ typedef struct vreader {
 typedef struct crop_region {
   int left;
   int top;
-  int right;
-  int bottom;
+  int width;
+  int height;
 } crop_region;
 
 typedef struct filter_ctx {
@@ -651,8 +651,8 @@ static AK_NONNULL_ALL bool detect_black_borders (const AVFrame *frame,
   /* left/right/top/bottom are all INCLUSIVE -> +1 for extent. */
   AK_ASSUME(((right - left) + 1) > 0);
   AK_ASSUME(((bottom - top) + 1) > 0);
-  crop_out->right = (right - left) + 1;
-  crop_out->bottom = (bottom - top) + 1;
+  crop_out->width = (right - left) + 1;
+  crop_out->height = (bottom - top) + 1;
   return true;
 }
 
@@ -790,8 +790,8 @@ static int apply_crop (vreader *vr, AVFrame *frame, const int threshold_black, c
 
   const size_t c_left = (size_t) crop.left;
   const size_t c_top = (size_t) crop.top;
-  const size_t c_right = (size_t) (src->width - crop.right - crop.left);
-  const size_t c_bottom = (size_t) (src->height - crop.bottom - crop.top);
+  const size_t c_right = (size_t) (src->width - crop.width - crop.left);
+  const size_t c_bottom = (size_t) (src->height - crop.height - crop.top);
 
   /* No borders detected -> leave the frame untouched. */
   if (!(c_left | c_top | c_right | c_bottom)) {
