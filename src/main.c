@@ -202,19 +202,28 @@ static void poison_hash_queue (int signo, void *userdata) {
  */
 static int execute_hash_worker_threads (ak_config *config, hashing_thread_ctx *args) {
 
+  /* Thread count should be non-zero */
+  AK_CHECK(config->thread_count > 0);
+
   int ret = 0;
-  /* Number of pending files to process */
-  usize file_count = args->pending_count;
+  /* Number of pending files to process.
+   * If shutdown requested, this may be 0. */
+  usize file_count = atomic_load_explicit(&args->pending_count, memory_order_relaxed);
 
-  /* NOTE: Thread count should not exceed file count */
-  if (config->thread_count == 0) {
-    config->thread_count = 1;
+  if (file_count == 0) {
+    if (ak_shutdown_requested(args->signals)) {
+      log_info("Shutdown requested before workers started; nothing to hash.");
+      return ak_shutdown_exit_code(args->signals);
+    }
+    log_info("No files pending hashing.");
+    return 0;
   }
-  usize final_thread_count = MINIMUM(config->thread_count, file_count);
-  log_debug("Utilising [%zu/%hhu] threads.", final_thread_count, config->thread_count);
-  config->thread_count = (u8) final_thread_count;
 
-  assert(config->thread_count > 0);
+  /* We should not have more threads than files to process.
+   * Both operands are >= 1, so the result is definitely >= 1 */
+  usize final_thread_count = MINIMUM(config->thread_count, file_count);
+
+  log_debug("Utilising [%zu/%hhu] threads.", final_thread_count, config->thread_count);
 
   pthread_t *threads AK_AUTO(free) = xcalloc(final_thread_count, sizeof(*threads));
 
@@ -228,7 +237,8 @@ static int execute_hash_worker_threads (ak_config *config, hashing_thread_ctx *a
   } else {
     if (ak_term_ctx_init(&term) == 0 && ak_ui_ctx_init(&term, &ui) == 0) {
       log_debug("Starting progress bar...");
-      ak_ui_progress_start(&ui, &args->completed_count, args->pending_count, progress_label_str);
+      size_t total = atomic_load_explicit(&args->pending_count, memory_order_relaxed);
+      ak_ui_progress_start(&ui, &args->completed_count, total, progress_label_str);
     } else {
       display_progress = false;
       log_error("Failed to initialise terminal/ui context.");
@@ -441,9 +451,10 @@ static int anukrta_driver (ak_config *config, ak_paths *paths, ak_signals_ctx *s
     return ak_shutdown_exit_code(signals);
   }
   if (pending_count > 0) {
-    if (execute_hash_worker_threads(config, &thread_ctx) != 0) {
-      /* Some error happened here: probably some threads were not created/joined
-       * TODO Handle it? */
+    int ret = execute_hash_worker_threads(config, &thread_ctx);
+    if (ret != 0) {
+      log_info("Hash workers did not return normally: %d", ret);
+      return ret;
     }
   } else {
     log_info("All %zu files already exist in cache, Skipping hashing phase.", file_count);
