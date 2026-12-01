@@ -429,22 +429,14 @@ AK_DEFINE_AUTO(file, FILE *, if (*ak__obj) fclose(*ak__obj))
  */
 
 /** @brief Unsigned integer with bit position `n`. */
-#define AK_BIT(n) (1UL << (n))
+
+#define AK_BIT(n) (1U << (n))
 
 /** @brief 64-bit unsigned integer with bit position `_n` set. */
 #define AK_BIT64(_n) (1ULL << (_n))
 
 /** @brief Check if a @p x is a power of two */
 #define AK_IS_POWER_OF_TWO(x) (((x) != 0U) && (((x) & ((x) - 1U)) == 0U))
-
-/**
- * @brief Is @p x a power of two?
- * @param x value to check
- * @return true if @p x is a power of two, false otherwise
- */
-static AK_ALWAYS_INLINE AK_PURE bool ak_is_power_of_two (unsigned int x) {
-  return AK_IS_POWER_OF_TWO(x);
-}
 
 /**
  * @def AK_UPDATED_FLAG
@@ -579,24 +571,12 @@ static AK_ALWAYS_INLINE AK_CONST bool ak_flag_has (uint64_t mask, uint64_t flag)
  */
 
 /**
- * One second (s) in microseconds (us).
- * This is useful as FFmpeg uses microseconds for their internal timebase.
- */
-#define AK_TIME_SEC_MICROS 1000000ULL
-
-/**
- * One second (s) in microseconds (us).
- * This is useful as FFmpeg uses microseconds for their internal timebase.
- */
-#define AK_TIME_SEC_MICROS_FLOAT 1000000.0
-
-/**
  * Converts microseconds to seconds.
  * @param microseconds The value in us.
  * @return The equivalent value in seconds.
  */
 static AK_ALWAYS_INLINE AK_CONST double ak_time_microsec_sec (int64_t microseconds) {
-  return (double) microseconds / AK_TIME_SEC_MICROS_FLOAT;
+  return (double) microseconds / 1000000.0;
 }
 
 /**
@@ -605,7 +585,7 @@ static AK_ALWAYS_INLINE AK_CONST double ak_time_microsec_sec (int64_t microsecon
  * @return The equivalent value in microseconds.
  */
 static AK_ALWAYS_INLINE AK_CONST int64_t ak_time_sec_microsec (double seconds) {
-  return (seconds <= 0.0) ? 0 : llrint(seconds * AK_TIME_SEC_MICROS_FLOAT);
+  return (seconds <= 0.0) ? 0 : llrint(seconds * 1000000.0);
 }
 
 /** @} */  // END TIME
@@ -614,9 +594,6 @@ static AK_ALWAYS_INLINE AK_CONST int64_t ak_time_sec_microsec (double seconds) {
  * Macros to help with numbers and math.
  * @{
  */
-
-/** PI as a float constant */
-#define AK_PI_F 3.14159265358979323846F
 
 /** Return larger value from X and Y. */
 #define MAXIMUM(X, Y) ((X) > (Y) ? (X) : (Y))
