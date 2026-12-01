@@ -696,6 +696,8 @@ void ak_cli_print_config (FILE *out, const ak_config *config) {
 #undef PRINT_CONFIG_STR
 #undef PRINT_CONFIG_ZU
 #undef PRINT_CONFIG_U32
+#undef PRINT_CONFIG_U64
+#undef PRINT_CONFIG_I64
 #undef PRINT_CONFIG_U8
 #undef FLAG_VAL
 
