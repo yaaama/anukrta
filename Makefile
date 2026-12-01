@@ -43,7 +43,7 @@ VARIANTS := debug release profile asan tsan
 
 debug: MESON_OPTS := --buildtype=debugoptimized
 release: MESON_OPTS := --buildtype=release
-profile: MESON_OPTS := --buildtype=plain -Doptimization=3 -Ddebug=true
+profile: MESON_OPTS := --buildtype=custom -Doptimization=3 -Ddebug=true
 asan: MESON_OPTS := --buildtype=debugoptimized -Db_sanitize=address
 tsan: MESON_OPTS := --buildtype=debugoptimized -Db_sanitize=thread
 
