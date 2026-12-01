@@ -5,10 +5,9 @@
 #include <errno.h>
 #include <getopt.h>  // IWYU pragma: keep
 #include <inttypes.h>
-#include <limits.h>
+#include <limits.h>  // IWYU pragma: keep
 #include <stdarg.h>
-#include <stddef.h>
-#include <stdint.h>
+#include <stdint.h>  // IWYU pragma: keep
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -240,7 +239,7 @@ static const ak_cli_opt_def cli_opt_defs[] = {
 
 /** Reverse-lookup: finds the definition for an option id. */
 static const ak_cli_opt_def *find_def (int opt_id) {
-  for (size_t i = 0; i < CLI_DEF_COUNT; i++) {
+  for (usize i = 0; i < CLI_DEF_COUNT; i++) {
     if (cli_opt_defs[i].val == opt_id) {
       return &cli_opt_defs[i];
     }
@@ -249,7 +248,7 @@ static const ak_cli_opt_def *find_def (int opt_id) {
 }
 
 /** Formats how an option was invoked ("-s" / "--segments") for diagnostics. */
-static void def_display (char *buf, size_t len, const ak_cli_opt_def *def) {
+static void def_display (char *buf, usize len, const ak_cli_opt_def *def) {
   if (def->short_name) {
     snprintf(buf, len, "-%c", def->short_name);
   } else {
@@ -271,12 +270,8 @@ static long get_available_threads (void) {
   return MAXIMUM(cores, 1);
 }
 
-/** Parses a string to a int64_t within [min, max], storing it in @p *out. */
-static int parse_i64_arg (const ak_cli_opt_def *def,
-                          const char *arg_str,
-                          int64_t min,
-                          int64_t max,
-                          int64_t *out) {
+/** Parses a string to a i64 within [min, max], storing it in @p *out. */
+static int parse_i64_arg (const ak_cli_opt_def *def, const char *arg_str, i64 min, i64 max, i64 *out) {
   assert(def && out);
   AK_CHECK(min < max);
 
@@ -317,11 +312,11 @@ static int parse_i64_arg (const ak_cli_opt_def *def,
     return -1;
   }
 
-  *out = (int64_t) val;
+  *out = (i64) val;
   return 0;
 }
 
-/** Parses a string to a size_t within [min, max], storing it in @p *out. */
+/** Parses a string to a usize within [min, max], storing it in @p *out. */
 static int parse_u64_arg (const ak_cli_opt_def *def, const char *arg_str, u64 min, u64 max, u64 *out) {
   assert(def && out);
   AK_CHECK(min < max);
@@ -422,13 +417,13 @@ static int parse_bool_arg (const ak_cli_opt_def *def, const char *arg_str) {
 }
 
 /** Builds the getopt_long() argument tables from `cli_opt_defs[]`. */
-static void build_getopt_tables (struct option *long_opts, char *short_opts, size_t short_opts_capacity) {
+static void build_getopt_tables (struct option *long_opts, char *short_opts, usize short_opts_capacity) {
   char *s = short_opts;
   /* Start the optstring with ':' to take manual control of errors. */
   *s++ = ':';
 
-  size_t n = 0; /* number of real (non-heading) options written */
-  for (size_t i = 0; i < CLI_DEF_COUNT; i++) {
+  usize n = 0; /* number of real (non-heading) options written */
+  for (usize i = 0; i < CLI_DEF_COUNT; i++) {
     const ak_cli_opt_def *def = &cli_opt_defs[i];
 
     if (!def->name) {
@@ -453,7 +448,7 @@ static void build_getopt_tables (struct option *long_opts, char *short_opts, siz
     n++;
   }
   *s = '\0';
-  AK_CHECK((size_t) (s - short_opts) < short_opts_capacity);
+  AK_CHECK((usize) (s - short_opts) < short_opts_capacity);
   long_opts[n] = (struct option){0};
 }
 
@@ -472,7 +467,7 @@ static void report_missing_arg (FILE *err, const char *program_name, char **argv
 static void report_abbreviation (FILE *err,
                                  const char *program_name,
                                  const char *typed,
-                                 size_t typed_len,
+                                 usize typed_len,
                                  const ak_cli_opt_def *def) {
   fprintf(err, "%s: Option '--%.*s' is unknown. Did you mean '--%s'?\n", program_name, (int) typed_len,
           typed, def->name);
@@ -492,13 +487,13 @@ static void report_unknown_opt (FILE *err, const char *program_name, char **argv
   }
 
   const char *name = token + 2;
-  size_t len = strcspn(name, "=");
-  size_t match_count = 0;
+  usize len = strcspn(name, "=");
+  usize match_count = 0;
 
   const ak_cli_opt_def *hits[CLI_DEF_COUNT];
 
   if (len > 0) {
-    for (size_t i = 0; i < CLI_DEF_COUNT; i++) {
+    for (usize i = 0; i < CLI_DEF_COUNT; i++) {
       const ak_cli_opt_def *def = &cli_opt_defs[i];
       if (def->name && strncmp(def->name, name, len) == 0) {
         hits[match_count] = def;
@@ -514,7 +509,7 @@ static void report_unknown_opt (FILE *err, const char *program_name, char **argv
   if (match_count > 1) {
     fprintf(err, "%s: Option '--%.*s' is ambiguous; it could be '--%s'", program_name, (int) len, name,
             hits[0]->name);
-    for (size_t i = 1; i < match_count; i++) {
+    for (usize i = 1; i < match_count; i++) {
       fprintf(err, ", '--%s'", hits[i]->name);
     }
     fputs(".\n", err);
@@ -539,14 +534,14 @@ hint:
 /* 5. Help & config output                                                    */
 /* -------------------------------------------------------------------------- */
 
-AK_PRINTF(4, 5) static void appendf (char *buf, size_t buf_sz, int *off, const char *fmt, ...) {
-  if (*off < 0 || (size_t) *off >= buf_sz) {
+AK_PRINTF(4, 5) static void appendf (char *buf, usize buf_sz, int *off, const char *fmt, ...) {
+  if (*off < 0 || (usize) *off >= buf_sz) {
     return;
   }
   va_list ap;
   va_start(ap, fmt);
   // NOLINTNEXTLINE(clang-analyzer-security.VAList): false positive, va_start is on the line above
-  int r = vsnprintf(buf + *off, buf_sz - (size_t) *off, fmt, ap);
+  int r = vsnprintf(buf + *off, buf_sz - (usize) *off, fmt, ap);
   va_end(ap);
   if (r >= 0) {
     int x = *off + r;
@@ -578,7 +573,7 @@ static void print_help (FILE *out) {
 
   fprintf(out, "\nUsage: " AK_CLI_NAME_STR " [OPTIONS...] -- [PATH]...\n");
 
-  for (size_t i = 0; i < CLI_DEF_COUNT; i++) {
+  for (usize i = 0; i < CLI_DEF_COUNT; i++) {
     const ak_cli_opt_def *def = &cli_opt_defs[i];
     if (!def->name) {
       fprintf(out, "\n  %s:\n", def->help); /* section heading row */
@@ -627,7 +622,7 @@ static int av_log_level_opt (AK_LAV_LOG_LEVEL_ENUM *out, const ak_cli_opt_def *d
     return -1;
   }
 
-  for (size_t i = 0; i < AK_ARRAY_SIZE(AK_LAV_LOG_LEVEL_STRV); i++) {
+  for (usize i = 0; i < AK_ARRAY_SIZE(AK_LAV_LOG_LEVEL_STRV); i++) {
     if (strcasecmp(arg, AK_LAV_LOG_LEVEL_STRV[i]) == 0) {
       *out = (AK_LAV_LOG_LEVEL_ENUM) i;
       return 0;
@@ -738,9 +733,9 @@ static int verbose_opt (u8 *verbosity, const ak_cli_opt_def *def, const char *ar
   return parse_u8_arg(def, arg, 0, AK_MAX_VERBOSITY, verbosity);
 }
 
-static void resolve_threads (ak_config *config, size_t threads, bool threads_explicit) {
-  const size_t available = (size_t) get_available_threads();
-  size_t count = threads_explicit ? threads : available;
+static void resolve_threads (ak_config *config, usize threads, bool threads_explicit) {
+  const usize available = (usize) get_available_threads();
+  usize count = threads_explicit ? threads : available;
 
   /* If threads is specified but exceeds the number of available cores */
   if (count > available) {
@@ -834,7 +829,7 @@ ak_cli_action ak_cli_parse (int argc, char **argv, ak_config *config, ak_paths *
     if (long_index >= 0) {
       const char *token = (optarg == argv[optind - 1]) ? argv[optind - 2] : argv[optind - 1];
       const char *typed = token + 2;
-      size_t typed_len = strcspn(typed, "=");
+      usize typed_len = strcspn(typed, "=");
       if (typed_len != strlen(def->name) || strncmp(typed, def->name, typed_len) != 0) {
         report_abbreviation(err, argv[0], typed, typed_len, def);
         return AK_CLI_EXIT_FAIL;

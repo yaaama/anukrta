@@ -1,9 +1,6 @@
 #ifndef AK_EXPLORE_H
 #define AK_EXPLORE_H
 
-#include <inttypes.h>
-#include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
 
 #include "config.h"

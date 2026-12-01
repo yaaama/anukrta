@@ -1,8 +1,5 @@
 #include "config.h"
 
-#include <assert.h>
-#include <stddef.h>
-
 #include "util.h"
 
 AK_CONST ak_config anukrta_default_config (void) {

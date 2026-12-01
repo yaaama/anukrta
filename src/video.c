@@ -24,12 +24,10 @@
 #include <libavutil/pixfmt.h>
 #include <libavutil/rational.h>
 #include <libswscale/swscale.h>
-#include <limits.h>
-#include <stdbool.h>
+#include <limits.h> /* IWYU pragma: keep */
 #include <stddef.h>
-#include <stdint.h>
+#include <stdint.h> /* IWYU pragma: keep */
 #include <stdio.h>
-#include <string.h>
 
 #include "config.h"
 #include "defs.h"
@@ -171,7 +169,7 @@ static AK_ALWAYS_INLINE AK_NONNULL_ALL char *vreader_fmt_url (vreader *vr) {
  * @param timebase Timebase that PTS is currently using.
  * @return PTS value in microseconds (useconds) or AV_NOPTS_VALUE if pts is invalid.
  */
-static AK_ALWAYS_INLINE AK_CONST int64_t pts_to_useconds (int64_t pts, AVRational timebase) {
+static AK_ALWAYS_INLINE AK_CONST i64 pts_to_useconds (i64 pts, AVRational timebase) {
   return (pts == AV_NOPTS_VALUE) ? AV_NOPTS_VALUE : av_rescale_q(pts, timebase, AV_TIME_BASE_Q);
 }
 
@@ -182,7 +180,7 @@ static AK_ALWAYS_INLINE AK_CONST int64_t pts_to_useconds (int64_t pts, AVRationa
  * @param timebase Timebase that PTS is currently using.
  * @return PTS value in seconds or AV_NOPTS_VALUE if pts is invalid.
  */
-static AK_ALWAYS_INLINE AK_CONST double pts_to_seconds (int64_t pts, AVRational timebase) {
+static AK_ALWAYS_INLINE AK_CONST double pts_to_seconds (i64 pts, AVRational timebase) {
   return (pts == AV_NOPTS_VALUE) ? AV_NOPTS_VALUE : (double) pts * av_q2d(timebase);
 }
 
@@ -193,7 +191,7 @@ static AK_ALWAYS_INLINE AK_CONST double pts_to_seconds (int64_t pts, AVRational 
  * @return The PTS in the streams timebase OR if pts is not available,
  * then the frames best effort timestamp (also in stream timebase).
  */
-static AK_ALWAYS_INLINE AK_PURE int64_t get_frame_pts (const AVFrame *frame) {
+static AK_ALWAYS_INLINE AK_PURE i64 get_frame_pts (const AVFrame *frame) {
   return (frame->pts != AV_NOPTS_VALUE) ? frame->pts : frame->best_effort_timestamp;
 }
 
@@ -222,7 +220,7 @@ static AK_NONNULL_ALL int get_video_stream_rotation (const AVStream *stream) {
     return 0;
   }
 
-  int32_t *display_matrix = (int32_t *) sd->data;
+  i32 *display_matrix = (i32 *) sd->data;
   return (int) av_display_rotation_get(display_matrix);
 }
 
@@ -386,7 +384,7 @@ static inline AK_NONNULL_ALL i64 vreader_get_duration (vreader *vr) {
   AVStream *vid_stream = vreader_video_stream(vr);
 
   /* duration in stream-base */
-  int64_t duration = vid_stream->duration;
+  i64 duration = vid_stream->duration;
   AVRational stream_timebase = vid_stream->time_base;
 
   /* If duration is without a value then we get the container provided duration */
@@ -491,9 +489,7 @@ static inline AK_NONNULL_ALL int vreader_decode_frame (vreader *vr) {
  * @return 0 if success, AV_ERR_ on failure.
  *
  */
-static int vreader_seek_decode_to_target (vreader *vr,
-                                          int64_t target_pts_streambase,
-                                          int64_t min_pts_streambase) {
+static int vreader_seek_decode_to_target (vreader *vr, i64 target_pts_streambase, i64 min_pts_streambase) {
 
   AK_ASSUME(target_pts_streambase >= 0);
 
@@ -519,7 +515,7 @@ static int vreader_seek_decode_to_target (vreader *vr,
       return ret; /* EOF or decoding error */
     }
 
-    int64_t current_pts_sb = get_frame_pts(vr->frame);
+    i64 current_pts_sb = get_frame_pts(vr->frame);
 
     /* Check if we reach desired target pts OR we reach a frame higher than minimum pts */
     if ((current_pts_sb >= target_pts_streambase) && (current_pts_sb > min_pts_streambase)) {
@@ -539,14 +535,14 @@ static int vreader_seek_decode_to_target (vreader *vr,
  *
  * @return true if at least one pixel exceeds @p threshold.
  */
-static AK_ALWAYS_INLINE AK_PURE AK_NONNULL_ALL bool row_has_video (const uint8_t *const restrict row,
+static AK_ALWAYS_INLINE AK_PURE AK_NONNULL_ALL bool row_has_video (const u8 *const restrict row,
                                                                    const int width,
                                                                    const int threshold) {
   AK_ASSUME(width >= 0);
   AK_ASSUME(threshold >= 0);
 
   /* Stores brightest value we encounter */
-  uint8_t brightest = 0;
+  u8 brightest = 0;
 
   for (int i = 0; i < width; i++) {
     /* Store brightest pixel we encounter. */
@@ -589,12 +585,12 @@ static AK_NONNULL_ALL bool detect_black_borders (const AVFrame *frame,
   const int w = frame->width;
   const int h = frame->height;
   const ptrdiff_t linesize = frame->linesize[0];
-  const uint8_t *y_plane = frame->data[0];
+  const u8 *y_plane = frame->data[0];
 
   /* top edge.
    * `row` walks down one scanline per iteration and ends pointing at the first content row  */
   int top = 0;
-  const uint8_t *row_ptr = y_plane;
+  const u8 *row_ptr = y_plane;
   while ((top < h) && !row_has_video(row_ptr, w, threshold)) {
     top++;
     row_ptr += linesize;
@@ -610,7 +606,7 @@ static AK_NONNULL_ALL bool detect_black_borders (const AVFrame *frame,
    * Therefore we do not need to check if bottom > top.
    */
   int bottom = h - 1;
-  const uint8_t *bottom_ptr = y_plane + ((ptrdiff_t) bottom * linesize);
+  const u8 *bottom_ptr = y_plane + ((ptrdiff_t) bottom * linesize);
   /* Find bottom bound */
   while (!row_has_video(bottom_ptr, w, threshold)) {
     bottom--;
@@ -662,8 +658,7 @@ static AK_NONNULL_ALL bool detect_black_borders (const AVFrame *frame,
  * @param hash_algo TODO The type of hashing algorithm to use. Currently does not do anything.
  * @return Unsigned 64 bit integer (hash).
  */
-static AK_PURE uint64_t hash_decoded_frame (const uint8_t *restrict matrix,
-                                            const AK_HASH_TYPE_ENUM hash_algo) {
+static AK_PURE u64 hash_decoded_frame (const u8 *restrict matrix, const AK_HASH_TYPE_ENUM hash_algo) {
 
   if (hash_algo != AK_HASH_ALGO_DCT) {
     AK_TODO("We've only implemented DCT hashing thus far.");
@@ -823,7 +818,7 @@ static int apply_crop (vreader *vr, AVFrame *frame, const int threshold_black, c
  */
 static int extract_scaled_matrix (vreader *vr,
                                   AVFrame *frame_in,
-                                  uint8_t *matrix,
+                                  u8 *matrix,
                                   int matrix_size,
                                   enum AVPixelFormat target_fmt) {
 
@@ -857,11 +852,11 @@ static int extract_scaled_matrix (vreader *vr,
   }
 
   /* Setup destination pointers to write DIRECTLY into flat matrix */
-  uint8_t *dst_slices[4] = {matrix, NULL, NULL, NULL};
+  u8 *dst_slices[4] = {matrix, NULL, NULL, NULL};
   int dst_linesizes[4] = {matrix_size, 0, 0, 0};
 
-  ret = sws_scale(vr->sws_ctx, (const uint8_t *const *) src->data, src->linesize, 0, src->height,
-                  dst_slices, dst_linesizes);
+  ret = sws_scale(vr->sws_ctx, (const u8 *const *) src->data, src->linesize, 0, src->height, dst_slices,
+                  dst_linesizes);
 
   if (ret <= 0) {
     log_error("[%s]: Scaling FAILED: `%s`", fname, ak_err2str(ret));
@@ -926,8 +921,8 @@ static int normalise_frame_to_grey8 (vreader *vr, AVFrame **frame_out, AVFrame *
   }
 
   int ret = 0;
-  ret = sws_scale(vr->grey_sws_ctx, (const uint8_t *const *) src->data, src->linesize, 0, src->height,
-                  dst->data, dst->linesize);
+  ret = sws_scale(vr->grey_sws_ctx, (const u8 *const *) src->data, src->linesize, 0, src->height, dst->data,
+                  dst->linesize);
   if (ret <= 0) {
     return ret;
   }
@@ -1111,7 +1106,7 @@ AK_STATUS ak_video_hash (ak_file *file,
    *   - Duration is less than skip_duration in ak_config
    *   - Duration in seconds is less than the number of segments we plan to hash
    */
-  int64_t min_duration_us = ak_time_sec_microsec((double) config->skip_duration);
+  i64 min_duration_us = ak_time_sec_microsec((double) config->skip_duration);
   /* Check if duration is 0 */
   if (file->duration_us == 0) {
     log_info("[%s] SKIPPING: Video duration is zero (%" PRId64 ")", vr_fname, file->duration_us);
@@ -1143,10 +1138,10 @@ AK_STATUS ak_video_hash (ak_file *file,
   /* Counter for # of frames successfully decoded */
   u32 frames_decoded = 0;
   /* Previously decoded frames PTS, initialise it to -1 */
-  int64_t last_pts_streambase = -1;
+  i64 last_pts_streambase = -1;
 
   /* Stores our matrix of black and white pixels */
-  uint8_t matrix[AK_PHASH_TOTAL_PIXELS] = {0};
+  u8 matrix[AK_PHASH_TOTAL_PIXELS] = {0};
 
   /* Video stream */
   AVStream *video_stream = vreader_video_stream(&vr);
@@ -1180,9 +1175,9 @@ AK_STATUS ak_video_hash (ak_file *file,
   for (int i = 0; i < target_segments; i++) {
 
     /* Find frame with this timestamp */
-    int64_t seek_target_us = (int64_t) ((i * frame_step_us) + seek_target_us_jump);
+    i64 seek_target_us = (i * frame_step_us) + seek_target_us_jump;
     /* Target timestamp in streams time base (tick) */
-    int64_t seek_target_sb = av_rescale_q(seek_target_us, AV_TIME_BASE_Q, stream_timebase);
+    i64 seek_target_sb = av_rescale_q(seek_target_us, AV_TIME_BASE_Q, stream_timebase);
     double seek_target_seconds = ak_time_microsec_sec(seek_target_us);
 
     log_trace("[%s] [%d/%d] -> Seeking to PTS `%" PRId64 "` (%.1f s)", vr_fname, (i + 1), target_segments,
@@ -1209,8 +1204,8 @@ AK_STATUS ak_video_hash (ak_file *file,
       goto segment_failed;
     }
 
-    int64_t pts_streambase = get_frame_pts(vr.frame);
-    int64_t pts_microseconds = pts_to_useconds(pts_streambase, stream_timebase);
+    i64 pts_streambase = get_frame_pts(vr.frame);
+    i64 pts_microseconds = pts_to_useconds(pts_streambase, stream_timebase);
     last_pts_streambase = pts_streambase; /* Keep tracked for next iteration */
 
     if (ak_unlikely(pts_microseconds < 0)) {

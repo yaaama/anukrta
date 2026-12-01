@@ -7,15 +7,10 @@
  */
 
 #include <assert.h>
-#include <inttypes.h>
 #include <libavutil/log.h>
 #include <locale.h>
 #include <pthread.h>
-#include <stdarg.h>
 #include <stdatomic.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 

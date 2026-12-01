@@ -1,7 +1,7 @@
 #ifndef AK_UI_H_
 #define AK_UI_H_
+#include <pthread.h> /* IWYU pragma: keep */
 #include <stdatomic.h>
-#include <stddef.h>
 #include <time.h>
 
 #include "config.h"

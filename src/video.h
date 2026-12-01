@@ -1,9 +1,6 @@
 #ifndef AK_VIDEO_H
 #define AK_VIDEO_H
 
-#include <stddef.h>
-#include <stdint.h>
-
 #include "config.h"
 #include "defs.h"
 #include "explore.h"

@@ -1,8 +1,6 @@
 #ifndef AK_REPORT_H
 #define AK_REPORT_H
 
-#include <stddef.h>
-
 #include "config.h"
 #include "defs.h"
 #include "explore.h"

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <termios.h> /* IWYU pragma: keep */
 #include <unistd.h>
 
 #include "log.h"

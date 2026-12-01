@@ -10,8 +10,7 @@
 #include <dirent.h>
 #include <errno.h> /* IWYU pragma: keep */
 #include <math.h>
-#include <stdarg.h>
-#include <stdbool.h>
+#include <stdbool.h> /* IWYU pragma: keep */
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>  /* IWYU pragma: keep */
@@ -562,7 +561,7 @@ static AK_ALWAYS_INLINE AK_CONST bool ak_flag_has (uint64_t mask, uint64_t flag)
     typeof(x) _t = (x); \
     (x) = (y);          \
     (y) = (_t);         \
-  } while (false)
+  } while (0)
 
 /**
  * @name Time conversion utilities
