@@ -31,9 +31,9 @@ static inline bool ak_ui_should_display_progress_bar (ak_config *config) {
 /**
  * @brief Allocate and initialize the UI context.
  *
- * @param config Pointer to global runtime configuration.
- * @param term Pointer to terminal struct context
- * @return Pointer to allocated UI context, or NULL on failure.
+ * @param term Pointer to terminal struct context.
+ * @param ui UI context to initialise.
+ * @return int -1 on failure, 0 on success.
  */
 int ak_ui_ctx_init(ak_term_ctx *term, ak_ui_ctx *ui);
 
