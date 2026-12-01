@@ -174,9 +174,10 @@ static AK_NONNULL_ALL int handle_path_pointing_to_file (char *path, ak_file_v *f
 
   struct stat statb = {0};
   int stat_return = 0;
+  errno = 0;
   stat_return = stat(path, &statb);
   if (stat_return) {
-    log_error("Error running `stat()` on %s : (%s)", path, strerror(stat_return));
+    log_error("Error running `stat()` on %s : (%s)", path, strerror(errno));
     return -1;
   }
 
