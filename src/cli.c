@@ -454,7 +454,7 @@ static void build_getopt_tables (struct option *long_opts, char *short_opts, siz
     n++;
   }
   *s = '\0';
-  assert((size_t) (s - short_opts) < short_opts_capacity);
+  AK_CHECK((size_t) (s - short_opts) < short_opts_capacity);
   long_opts[n] = (struct option){0};
 }
 
