@@ -672,7 +672,7 @@ ak_report ak_report_build (ak_file_v *files,
       u64_vec group;
       kv_init(group);
       /* Preallocate vector since we know the group size already */
-      kv_ensure_space(group, group_size);
+      kv_reserve(group, group_size);
       log_trace("Group size: %zu. Allocated %zu slots.", group_size, group.capacity);
 
       /* Populate the group vector with the file ids */
