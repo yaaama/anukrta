@@ -5,6 +5,7 @@
 #include <time.h>
 
 #include "config.h"
+#include "defs.h"
 #include "term.h"
 #include "util.h"
 
@@ -17,7 +18,7 @@ typedef struct ak_ui_ctx {
   const char *label;
   pthread_t monitor_thread;
   atomic_size_t *completed_count;
-  size_t total_count;
+  usize total_count;
   atomic_bool is_active;
   bool is_interactive;
 } ak_ui_ctx;
@@ -55,7 +56,7 @@ AK_DEFINE_AUTO(ui_ctx, ak_ui_ctx *, if (ak__obj) ak_ui_destroy(*ak__obj))
  */
 int ak_ui_progress_start(ak_ui_ctx *ctx,
                          atomic_size_t *completed_count,
-                         size_t total_count,
+                         usize total_count,
                          const char *label);
 
 /**

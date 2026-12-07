@@ -232,7 +232,7 @@ static int execute_hash_worker_threads (ak_config *config, hashing_thread_ctx *a
   } else {
     if (ak_term_ctx_init(&term) == 0 && ak_ui_ctx_init(&term, &ui) == 0) {
       log_debug("Starting progress bar...");
-      size_t total = atomic_load_explicit(&args->pending_count, memory_order_relaxed);
+      usize total = atomic_load_explicit(&args->pending_count, memory_order_relaxed);
       ak_ui_progress_start(&ui, &args->completed_count, total, progress_label_str);
     } else {
       display_progress = false;
