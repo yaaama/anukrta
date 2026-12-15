@@ -153,16 +153,6 @@ static AK_ALWAYS_INLINE AK_NONNULL_ALL AVStream *vreader_video_stream (vreader *
 }
 
 /**
- * Helper function to return the file URL from an initialised vreader.
- *
- * @return The URL of the file as a char pointer.
- */
-/* NOLINTNEXTLINE (*-unused-function) */
-static AK_ALWAYS_INLINE AK_NONNULL_ALL char *vreader_fmt_url (vreader *vr) {
-  return vr->fmt_ctx->url;
-}
-
-/**
  * Convert a PTS from a specified timebase to MICROSECONDS.
  *
  * @param pts PTS value.
