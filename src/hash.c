@@ -171,7 +171,8 @@ uint64_t dct_hash (const uint8_t *restrict input_pixels) {
   uint64_t final_hash = 0;
 
   for (int i = 1; i < DCT_DIGEST_LEN; i++) {
-    final_hash = (final_hash << 1) | (dct_result[i] > threshold);
+    uint64_t bit = (uint64_t) (dct_result[i] > threshold);
+    final_hash |= bit << (63 - i);
   }
 
   return final_hash;
