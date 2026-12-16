@@ -176,3 +176,33 @@ uint64_t dct_hash (const uint8_t *restrict input_pixels) {
 
   return final_hash;
 }
+
+/**
+ * Calculate average hash.
+ *
+ * @param input_pixels 32x32 array of pixels.
+ *
+ * @return uint64_t Hash.
+ */
+uint64_t AK_PURE ak_avg_hash (const uint8_t *input_pixels) {
+
+  uint32_t sum = 0;
+  for (int i = 0; i < AK_PHASH_TOTAL_PIXELS; i++) {
+    sum += input_pixels[i];
+  }
+
+  /* 32x32 matrix = 1024 pixels
+   * 1024 uint8_t have max value of 255
+   * Maximum sum = 261120
+   * To get the mean we divide sum by 1024 (2^10)
+   */
+  uint32_t mean = sum >> 10;
+  uint64_t hash = 0;
+
+  for (int i = 0; i < DCT_DIGEST_LEN; i++) {
+    uint64_t bit = (uint64_t) (input_pixels[i] > mean);
+    hash |= bit << (63 - i);
+  }
+
+  return hash;
+}
