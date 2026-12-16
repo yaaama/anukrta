@@ -274,12 +274,12 @@ if get_option('build_tests')
         build_rpath: ffmpeg_rpath,
     )
     test(
-      'unit',
-      test_exe,
-      args: ['--tap=/dev/stdout', '-j' + nproc],
-      protocol: 'tap',
-      env: san_env,
-      timeout: 120,
+        'unit',
+        test_exe,
+        args: ['--tap=/dev/stdout', '-j' + nproc],
+        protocol: 'tap',
+        env: san_env,
+        timeout: 120,
     )
 endif
 
