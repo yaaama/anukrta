@@ -593,8 +593,7 @@ static AK_NONNULL_ALL bool detect_black_borders (const AVFrame *frame,
 
   /* bottom edge.
    * NOTE: We know there is a non-black pixel here somewhere (or we would have returned early).
-   * Therefore we do not need to check if bottom > top.
-   */
+   * Therefore we do not need to check if bottom > top. */
   int bottom = h - 1;
   const u8 *bottom_ptr = y_plane + ((ptrdiff_t) bottom * linesize);
   /* Find bottom bound */
