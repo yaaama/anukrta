@@ -113,7 +113,7 @@ static AK_ALWAYS_INLINE int64_t quickselect_median (int64_t *arr, int n) {
   return arr[k];
 }
 
-uint64_t dct_hash (const uint8_t *restrict input_pixels) {
+uint64_t ak_dct_hash (const uint8_t *restrict input_pixels) {
 
   int32_t row_result[DCT_INTERMEDIATE_BUF_LEN];
   int64_t dct_result[DCT_DIGEST_LEN];

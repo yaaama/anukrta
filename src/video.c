@@ -654,7 +654,7 @@ static AK_PURE u64 hash_decoded_frame (const u8 *restrict matrix, const AK_HASH_
     AK_TODO("We've only implemented DCT hashing thus far.");
   }
 
-  return dct_hash(matrix);
+  return ak_dct_hash(matrix);
 }
 
 /**

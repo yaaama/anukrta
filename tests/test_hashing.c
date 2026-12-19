@@ -23,9 +23,9 @@ Test (hashing, dct_flat_values) {
   memset(one_value, 1, sizeof(one_value));
   memset(onehundred_value, 100, sizeof(onehundred_value));
 
-  uint64_t zero_hash_result = dct_hash(zero_value);
-  uint64_t one_hash_result = dct_hash(one_value);
-  uint64_t onehundred_hash_result = dct_hash(onehundred_value);
+  uint64_t zero_hash_result = ak_dct_hash(zero_value);
+  uint64_t one_hash_result = ak_dct_hash(one_value);
+  uint64_t onehundred_hash_result = ak_dct_hash(onehundred_value);
 
   cr_assert(eq(u64, zero_hash_result, 0));
   cr_assert(eq(u64, one_hash_result, 0));
@@ -36,8 +36,8 @@ Test (hashing, dct_is_deterministic) {
   uint8_t pixels[IMG_MATRIX_LEN];
   make_gradient(pixels, 20);
 
-  uint64_t first = dct_hash(pixels);
-  uint64_t second = dct_hash(pixels);
+  uint64_t first = ak_dct_hash(pixels);
+  uint64_t second = ak_dct_hash(pixels);
   cr_assert(eq(u64, first, second));
 }
 
@@ -47,7 +47,7 @@ Test (hashing, dct_ignores_a_constant_brightness_shift) {
   make_gradient(original, 20);
   make_gradient(brighter, 60);
 
-  cr_assert(eq(u64, dct_hash(original), dct_hash(brighter)));
+  cr_assert(eq(u64, ak_dct_hash(original), ak_dct_hash(brighter)));
 }
 
 Test (hashing, dct_distinguishes_different_patterns) {
@@ -61,7 +61,7 @@ Test (hashing, dct_distinguishes_different_patterns) {
     }
   }
 
-  cr_assert(ne(u64, dct_hash(gradient), dct_hash(checkerboard)));
+  cr_assert(ne(u64, ak_dct_hash(gradient), ak_dct_hash(checkerboard)));
 }
 
 Test (hashing, avg_flat_values) {
