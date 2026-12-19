@@ -649,12 +649,14 @@ static AK_NONNULL_ALL bool detect_black_borders (const AVFrame *frame,
  * @return Unsigned 64 bit integer (hash).
  */
 static AK_PURE u64 hash_decoded_frame (const u8 *restrict matrix, const AK_HASH_TYPE_ENUM hash_algo) {
-
-  if (hash_algo != AK_HASH_ALGO_DCT) {
-    AK_TODO("We've only implemented DCT hashing thus far.");
+  if (hash_algo == AK_HASH_ALGO_DCT) {
+    return ak_dct_hash(matrix);
+  }
+  if (hash_algo == AK_HASH_ALGO_AVERAGE) {
+    return ak_avg_hash(matrix);
   }
 
-  return ak_dct_hash(matrix);
+  AK_TODO("Hash algorithm not yet implemented.");
 }
 
 /**
